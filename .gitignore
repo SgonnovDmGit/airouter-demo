@@ -1,0 +1,25 @@
+# Секреты и локальная конфигурация
+.env
+.env.*
+!.env.example
+
+# Локальные файлы агентов и редакторов
+CLAUDE.md
+.claude/settings.local.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Планирование: в общем режиме эти файлы коммитит Solo Dev Hub
+docs/todo.md
+docs/done.md
+docs/bug-reports.md
+docs/backend-requirements/
+docs/client-requirements/
+docs/microservice-requirements/
+docs/server-requirements/
+
+# Черновики и логи
+.scratch/
+*.log
