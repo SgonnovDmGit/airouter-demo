@@ -6,13 +6,10 @@ from pathlib import Path
 import re
 import subprocess
 
+from registry import DIGEST, DOCKER_HUB, GHCR, NOTICE, verify_public
 
-DOCKER_HUB = "docker.io/sgonnov/airouter-demo-release"
-GHCR = "ghcr.io/sgonnovdmgit/airouter-demo-release"
 REQUIRED_PLATFORMS = {("linux", "amd64"), ("linux", "arm64")}
-DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 RELEASE_TAG = re.compile(r"\d+\.\d+\.\d+(?:-admin\.\d+\.\d+\.\d+)?", re.ASCII)
-NOTICE = "/usr/share/doc/airouter/THIRD_PARTY_LICENSES"
 
 
 def docker(*args):
@@ -48,10 +45,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", help="Published image tag: X.Y.Z or X.Y.Z-admin.A.B.C")
     parser.add_argument("--notices", type=Path, help="Copy notices to a new file (needs Docker Engine)")
+    parser.add_argument("--anonymous", metavar="SHA256", help="Download both indexes and all blobs without credentials")
+    parser.add_argument("--regctl", default="regctl")
     args = parser.parse_args()
     if not RELEASE_TAG.fullmatch(args.version):
         parser.error("Use a released X.Y.Z or X.Y.Z-admin.A.B.C tag, not edge, latest or a commit")
     primary, mirror = (f"{registry}:{args.version}" for registry in (DOCKER_HUB, GHCR))
+    if args.anonymous:
+        if not DIGEST.fullmatch(args.anonymous) or args.notices:
+            parser.error("Use --anonymous sha256:<64 hex digits> without --notices")
+        executable = str(Path(args.regctl).resolve()) if args.regctl != "regctl" else args.regctl
+        verify_public(args.version, args.anonymous, executable)
+        return
     digest, mirror_digest = describe(primary), describe(mirror)
     if digest != mirror_digest:
         raise SystemExit(f"Indexes differ: Docker Hub {digest}; GHCR {mirror_digest}")

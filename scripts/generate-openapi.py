@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 
+from openapi_wire import attach, declarations
+
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = "GET|HEAD|POST|PUT|PATCH|DELETE"
@@ -76,7 +78,7 @@ def routes(repo, tag):
     expected -= {(method.upper(), "/admin" + path) for method, path in
                  re.findall(r'\br\.(Get|Head|Post|Put|Patch|Delete)\("([^"]+)"', full_routes)}
     missing = expected - found - {("ANY", path) for _, path in found}
-    extra = {path for _, path in found} - {path for _, path in expected}
+    extra = {(method, path) for method, path in found - expected if ("ANY", path) not in expected}
     if missing or extra:
         raise ValueError(f"Demo route table differs from server golden tests: {missing=} {extra=}")
     return found
@@ -107,56 +109,15 @@ def contracts(repo, tag):
     return docs
 
 
-def object_fields(block):
-    tokens = re.finditer(r'(?m)^([ \t]*)"([a-zA-Z][\w]*)"\s*:\s*(.*)', block)
-    fields = list(tokens)
-    if not fields:
-        return {}
-    indent = min(len(match[1]) for match in fields)
-    properties, required = {}, []
-    for match in fields:
-        padding, name, value = match.groups()
-        if len(padding) != indent:
-            continue
-        token = value.lstrip('"').lower()
-        if token.startswith("uuid"):
-            prop = {"type": "string", "format": "uuid"}
-        elif re.match(r"(int|uint)\d*\b", token) or re.match(r"-?\d+\s*[,}]*$", token):
-            prop = {"type": "integer"}
-        elif re.match(r"(float|number)\b", token):
-            prop = {"type": "number"}
-        elif re.match(r"(bool|true|false)\b", token):
-            prop = {"type": "boolean"}
-        elif token.startswith(("array", "[")):
-            prop = {"type": "array", "items": {}}
-            if token.startswith("[uuid"):
-                prop["items"] = {"type": "string", "format": "uuid"}
-        elif token.startswith(("object", "{")):
-            prop = {"type": "object"}
-        else:
-            prop = {"type": "string"} if (
-                (token.startswith("string") and " | " not in token)
-                or (value.startswith('"') and not re.match(r'"[a-z]+, ', value))
-            ) else {}
-        properties[name] = prop
-        if re.match(r"(?:string|int|uuid|bool|array|\[uuid\]), required\b", token):
-            required.append(name)
-    schema = {"type": "object", "properties": properties}
-    if required:
-        schema["required"] = required
-    return schema
-
-
-def json_block(section):
+def required_fields(section):
+    """Only explicit top-level required annotations; examples are not type declarations."""
     block = re.search(r"```json\s*\n(.*?)```", section, re.S)
     if not block:
-        return {}
-    # Compact one-line examples are not declarations of a schema.
-    return object_fields(block[1])
-
-
-def json_content(schema):
-    return {"application/json": {"schema": schema}}
+        return []
+    fields = re.findall(r'(?m)^([ \t]*)"([A-Za-z]\w*)"\s*:\s*(.*)', block[1])
+    indent = min((len(padding) for padding, _, _ in fields), default=0)
+    return [name for padding, name, value in fields if len(padding) == indent and
+            re.match(r'"?(?:string|int|uuid|bool|array|\[uuid\]), required\b', value, re.I)]
 
 
 def operation(method, path, body, query):
@@ -187,25 +148,11 @@ def operation(method, path, body, query):
     responses = {}
     for label, heading, section in zip(sections[1::3], sections[2::3], sections[3::3]):
         if label.lower() == "request" and method in {"POST", "PUT", "PATCH", "DELETE"}:
-            schema = json_block(section)
-            if schema:
-                op["requestBody"] = {"content": json_content(schema)}
-                if schema.get("required"):
-                    op["requestBody"]["required"] = True
-        if label.lower() == "response":
-            for code in re.findall(r"\b2\d\d\b", heading + section.split("\n", 1)[0]):
-                item = responses.setdefault(code, {"description": "Success"})
-                schema = json_block(section)
-                if schema and code != "204" and method != "HEAD":
-                    item["content"] = json_content(schema)
+            op["required_fields"] = required_fields(section)
         if label.lower() == "errors":
             for err, code in re.findall(r"(?m)^- `([A-Z][A-Z0-9_]+)` \((4\d\d|5\d\d)\)", section):
-                item = responses.setdefault(code, {
-                    "description": "", "content": json_content({"$ref": "#/components/schemas/Error"}),
-                })
+                item = responses.setdefault(code, {"description": ""})
                 item["description"] += (", " if item["description"] else "") + err
-    if not any(code.startswith("2") for code in responses):
-        responses["2XX"] = {"description": "Successful response (shape not yet modeled here)"}
     if tag != "Public":
         responses.setdefault("401", {"description": "Missing or invalid API key"})
     op["responses"] = dict(sorted(responses.items()))
@@ -215,32 +162,11 @@ def operation(method, path, body, query):
 def enrich(paths, version):
     """Media and build-specific details not encoded in the contract headings."""
     chat = paths["/v1/chat/completions"]["post"]
-    chat_body = chat["requestBody"]["content"]["application/json"]["schema"]
-    chat_body["properties"]["messages"] = {
-        "type": "array", "minItems": 1, "items": {
-            "type": "object", "required": ["role"],
-            "properties": {"role": {"type": "string"}, "content": {}},
-        },
-    }
     standard_chat = tuple(map(int, version.split("."))) >= (2, 28, 0)
-    chat_body["required"] = ["model", "messages"] if standard_chat else ["vendor", "model", "messages"]
-    chat["responses"].pop("2XX", None)
-    chat["responses"].setdefault("200", {
-        "description": "Chat completion",
-        "content": json_content({"type": "object", "properties": {
-            "model": {"type": "string"}, "choices": {"type": "array", "items": {"type": "object"}},
-            "usage": {"type": "object"},
-        }}),
-    })
+    chat["required_fields"] = ["model", "messages"] if standard_chat else ["vendor", "model", "messages"]
+    paths["/v1/chat/completions/stream"]["post"]["required_fields"] = chat["required_fields"]
     if standard_chat:
-        chat_body["properties"]["vendor"] = {
-            "type": "string", "description": "Optional for a unique model name, alias, or vendor/name reference.",
-        }
-        chat_body["properties"]["stream"] = {
-            "type": "boolean", "nullable": True,
-            "description": "Set true to return an OpenAI-style server-sent event stream.",
-        }
-        chat["responses"]["200"]["content"]["text/event-stream"] = {"schema": {"type": "string"}}
+        chat["responses"]["200"] = {"content": {"text/event-stream": {"schema": {"type": "string"}}}}
         chat["responses"]["200"]["headers"] = {
             "X-Request-ID": {"description": "Request identifier for a streamed completion", "schema": {"type": "string"}},
         }
@@ -250,19 +176,13 @@ def enrich(paths, version):
         "name": "client_request_id", "in": "query", "required": True,
         "schema": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$"},
     }]
-    paths["/admin/consumer-access"]["put"]["requestBody"] = {
-        "required": True, "content": json_content({
-            "type": "object", "required": ["model_ids"], "properties": {
-                "model_ids": {"type": "array", "items": {"type": "string", "format": "uuid"}},
-            },
-        }),
-    }
+    paths["/admin/consumer-access"]["put"]["required_fields"] = ["model_ids"]
+    paths["/v1/refs/{token}"]["head"]["responses"]["200"] = {"description": "File headers"}
     for path, media in {
         "/v1/chat/completions/stream": "text/event-stream",
         "/v1/refs/{token}": "application/octet-stream",
     }.items():
         op = paths[path]["get" if path in PUBLIC else "post"]
-        op["responses"].pop("2XX", None)
         op["responses"]["200"] = {
             "description": "Event stream" if media == "text/event-stream" else "File bytes",
             "content": {media: {"schema": {"type": "string", "format": "binary"}}},
@@ -272,24 +192,11 @@ def enrich(paths, version):
             "200": {"description": "Crawler policy", "content": {"text/plain": {"schema": {"type": "string"}}}},
         }
         paths["/robots.txt"]["head"]["responses"] = {"200": {"description": "Crawler policy headers"}}
-    for path in ("/v1/videos/generations", "/v1/images/generations",
-                 "/v1/audio/generations", "/v1/audio/generations/extend"):
-        op = paths[path]["post"]
-        if path == "/v1/videos/generations":
-            op["responses"].pop("2XX", None)
-        op["responses"].setdefault("202", {"description": "Accepted; poll the request status"})
-    stream = paths["/v1/chat/completions/stream"]["post"]
-    if "requestBody" not in stream:
-        stream["requestBody"] = chat["requestBody"]
-    if standard_chat:
-        stream_body = stream["requestBody"]["content"]["application/json"]["schema"]
-        if "vendor" in stream_body.get("required", []):
-            stream_body["required"].remove("vendor")
     account = paths["/admin/provider-accounts"]["post"]["responses"]
     account["409"] = {
         "description": "PROVIDER_NOT_IN_EDITION: the account was not created",
         "content": {"application/json": {
-            "schema": {"$ref": "#/components/schemas/Error"},
+            "schema": {"$ref": "#/components/schemas/ErrorResponse"},
             "example": {
                 "errorCode": "PROVIDER_NOT_IN_EDITION",
                 "errorMessage": "This provider is available in the Full edition.",
@@ -317,30 +224,31 @@ def build(repo, tag, version):
             "title": "AIRouter Demo",
             "version": version,
             "description": (
-                "Route and authentication reference for the pinned demo image. "
-                "Schemas are partial where the source contract has no machine-readable shape; "
-                "this snapshot is not a strict request validator. "
-                "Routes that are not registered in the demo are not listed."
+                "Routes and JSON fields for the pinned demo image. Consumer calls use a bearer key; "
+                "admin calls use X-Admin-Key. Provider-specific options and conditional validation "
+                "depend on the selected model. Full-only routes are excluded."
             ),
         },
         "servers": [{"url": "http://localhost:8080"}],
+        "tags": [
+            {"name": "Consumer", "description": "Use your application key for models, chat, media and usage."},
+            {"name": "Public", "description": "Health checks, crawler policy and tokenized file links."},
+            {"name": "Admin", "description": "Use a separate admin key for configuration and diagnostics."},
+        ],
         "paths": paths,
         "components": {
             "securitySchemes": {
                 "ConsumerKey": {"type": "http", "scheme": "bearer"},
                 "AdminKey": {"type": "apiKey", "in": "header", "name": "X-Admin-Key"},
             },
-            "schemas": {"Error": {
-                "type": "object",
-                "required": ["errorCode", "errorMessage"],
-                "properties": {"errorCode": {"type": "string"},
-                               "errorMessage": {"type": "string"}, "data": {}},
-            }},
         },
     }
     extras = [f"{method} {path}" for method, path in docs if path in paths and method.lower() not in paths[path]]
     if extras:
         raise ValueError("Contract methods missing from route inventory: " + ", ".join(extras))
+    if gaps:
+        raise ValueError("Missing tagged contract headings: " + ", ".join(gaps))
+    attach(result, declarations(repo, tag))
     return result, gaps
 
 
@@ -355,7 +263,8 @@ def main():
     version = args.version or args.tag.removeprefix("v")
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         parser.error("Pass the image version (X.Y.Z) with --version")
-    spec, gaps = build(args.server, args.tag, version)
+    revision = git(args.server, "rev-parse", "--verify", "--end-of-options", args.tag + "^{commit}").strip()
+    spec, gaps = build(args.server, revision, version)
     # JSON is valid YAML; it needs no third-party serialization package.
     snapshot = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
     output = args.output

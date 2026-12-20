@@ -93,12 +93,55 @@ def provision(base, admin, name, routes):
     return consumer["api_key"], models[0]["vendor"]
 
 
-def chat(base, key, vendor):
-    result = request(base, "POST", "/v1/chat/completions", key=key, body={
+def chat(base, key, vendor, contract=None):
+    body = {
         "vendor": vendor, "model": MODEL, "messages": [{"role": "user", "content": "Fixture"}],
-    })
+    }
+    result = request(base, "POST", "/v1/chat/completions", key=key, body=body)
     if result["choices"][0]["message"]["content"] != RESULT:
         raise RuntimeError(f"No expected backup reply on {base}")
+    if contract:
+        contract("POST", "/v1/chat/completions", body, "request")
+        contract("POST", "/v1/chat/completions", result)
+
+
+def contract_checker(path, version):
+    from openapi_schema_validator import OAS30Validator
+
+    spec = json.loads(path.read_bytes())
+    if spec["info"]["version"] != version:
+        raise ValueError("The candidate and the OpenAPI version differ")
+
+    def check(method, route, value, status=200):
+        op = spec["paths"][route][method.lower()]
+        part = op["requestBody"] if status == "request" else op["responses"][str(status)]
+        schema = part["content"]["application/json"]["schema"]
+        validator = OAS30Validator({**schema, "components": spec["components"]})
+        error = next(validator.iter_errors(value), None)
+        if error:
+            # A validation exception may contain a whole response including keys.
+            raise RuntimeError(f"{method} {route} {status}: {error.validator} mismatch at {error.json_path}")
+        properties = spec["components"]["schemas"][schema["$ref"].split("/")[-1]]["properties"]
+        if not properties.keys() & value.keys() or value.keys() - properties.keys():
+            raise RuntimeError(f"{method} {route} {status}: unexpected top-level JSON fields")
+
+    return check
+
+
+def verify_contract(base, admin, key, check):
+    check("GET", "/v1/health", request(base, "GET", "/v1/health"))
+    for path in ("/v1/models", "/v1/server-info"):
+        check("GET", path, request(base, "GET", path, key=key))
+    for path in ("/admin/server-info", "/admin/providers", "/admin/consumers", "/admin/models"):
+        check("GET", path, request(base, "GET", path, admin=admin))
+    for path, code in (("/v1/models", "INVALID_AUTH"), ("/admin/server-info", "INVALID_ADMIN_KEY")):
+        check("GET", path, request(base, "GET", path, status=401, code=code), 401)
+    path = "/admin/request-events"
+    ledger = request(base, "GET", path + "?status=completed&failover_depth_min=1", admin=admin)
+    check("GET", path, ledger)
+    if not ledger["request_events"] or any(row["cost_micro"] != 0 for row in ledger["request_events"]):
+        raise RuntimeError("Expected a completed failover with zero fixture cost")
+    print("PASS live OpenAPI: Public, Consumer, Admin, missing keys and zero-cost failover")
 
 
 def fixture_attempts():
@@ -142,11 +185,17 @@ def verify_standard_chat(base, key, vendor):
 
 
 def main():
+    global PARENT, CHILD, MOCK
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--single", action="store_true", help="Test failover without a child AIRouter")
     parser.add_argument("--examples", action="store_true", help="Also run Python SDK and Go examples")
+    parser.add_argument("--contract", type=Path, help="Validate live JSON against the candidate OpenAPI document")
+    parser.add_argument("--ports", nargs=3, type=int, metavar=("PARENT", "CHILD", "MOCK"))
     parser.add_argument("--version", required=True, help="Expected demo version")
     args = parser.parse_args()
+    if args.ports:
+        PARENT, CHILD, MOCK = (f"http://127.0.0.1:{port}" for port in args.ports)
+    check = contract_checker(args.contract, args.version) if args.contract else None
     admin = os.environ.get("ADMIN_API_KEY")
     if not admin:
         parser.error("Set ADMIN_API_KEY for the fresh smoke project")
@@ -167,9 +216,11 @@ def main():
                 raise RuntimeError("Direct admin URL did not return the web panel")
         for path in ("/admin/no-such-route", "/v1/no-such-route", "/missing.js"):
             request(PARENT, "GET", path, admin=admin, status=404)
-    request(PARENT, "POST", "/admin/provider-accounts", admin=admin, status=409,
-            code="PROVIDER_NOT_IN_EDITION",
-            body={"provider_id": apimart["id"], "name": "fixture-denied", "api_key": "not-a-key"})
+    denied = request(PARENT, "POST", "/admin/provider-accounts", admin=admin, status=409,
+                     code="PROVIDER_NOT_IN_EDITION",
+                     body={"provider_id": apimart["id"], "name": "fixture-denied", "api_key": "not-a-key"})
+    if check:
+        check("POST", "/admin/provider-accounts", denied, 409)
     request(PARENT, "POST", f"/admin/providers/{apimart['id']}/pricing-unit-repair",
             admin=admin, status=404, body={})
     print("PASS demo edition: registered restriction (409) and absent Full-only route (404)")
@@ -178,9 +229,11 @@ def main():
         ("fixture-backup", 6, "http://mock:8000/backup/v1", "not-a-key"),
         ("fixture-primary", 6, "http://mock:8000/primary/v1", "not-a-key"),
     ])
-    chat(direct_base, key, vendor)
+    chat(direct_base, key, vendor, check)
     direct = fixture_attempts()
     verify_failover(direct)
+    if check:
+        verify_contract(direct_base, admin, key, check)
     print(f"PASS failover: {len(direct) - 1} primary 503 attempt(s), then backup 200")
     if not args.single:
         key, vendor = provision(PARENT, admin, "fixture-parent", [

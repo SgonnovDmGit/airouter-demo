@@ -31,6 +31,7 @@ jobs:
           } > .env
           pip install -r examples/python/requirements.txt openapi-spec-validator
           python -m openapi_spec_validator docs/openapi.yaml
+          python -m unittest discover -s scripts
       - name: Start and exercise the fixture
         run: |
           set -euo pipefail
@@ -42,7 +43,7 @@ jobs:
           docker compose config --quiet
           docker compose up -d --wait
           version="$(python -c 'import json; print(json.load(open("docs/openapi.yaml"))["info"]["version"])')"
-          python scripts/smoke.py --version "$version" --examples
+          python scripts/smoke.py --version "$version" --examples --contract docs/openapi.yaml
       - name: Stop fixture
         if: always()
         run: |

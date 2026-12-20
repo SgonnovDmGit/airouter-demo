@@ -1,6 +1,6 @@
 # AIRouter Demo
 
-[Русский](README.ru.md)
+[Русский](README.ru.md) · **[API documentation (Swagger UI)](https://sgonnovdmgit.github.io/airouter-demo/)** · [OpenAPI source](https://raw.githubusercontent.com/SgonnovDmGit/airouter-demo/main/docs/openapi.yaml)
 
 **One integration for different AI APIs, on infrastructure you control.**
 
@@ -11,6 +11,10 @@ Connect your app to AIRouter instead of integrating each provider separately. Ch
 - **Fault tolerance.** An account ban, API outage, or network proxy failure can leave your users without an answer. AIRouter can reroute a chat request to the same model over a configured backup route. If a provider can't accept a video job, AIRouter can also send it to the next eligible route.
 - **Predictable generation.** AIRouter tells your app which video and image settings are available before it submits a request. For video, choose whether AIRouter can substitute supported values and report the changes, or must honor your settings exactly.
 - **Scale across environments.** Connect other AIRouter instances as model sources. Apps keep one endpoint while each environment manages its own keys and routes.
+
+**One request, two routes.** In this [local test](docs/chain.md#smoke-without-provider-charges), the primary returned HTTP 503. The backup answered the same request with HTTP 200. The journal shows both attempts and a $0 charge.
+
+![AIRouter request journal: Primary failed with HTTP 503; Backup served the request at zero cost](docs/failover.png)
 
 ## What This Changes for Your Product
 
@@ -143,7 +147,7 @@ Look for the reply in `choices[0].message.content`. Check the request and its re
 
 ## API and Examples
 
-The [OpenAPI contract](docs/openapi.yaml) lists the demo's public, Consumer and Admin operations, with authentication, fields and response codes. Open it in Swagger UI or give it to your AI agent to help build the integration.
+Explore the Public, Consumer and Admin APIs in [Swagger UI](https://sgonnovdmgit.github.io/airouter-demo/) without installing Docker or signing in. Give the [OpenAPI contract](docs/openapi.yaml) to your AI agent to help build the integration.
 
 The [Python and Go examples](examples/README.md) cover the model catalog, prices, and chat. Use them with the [smoke test](docs/chain.md) to try failover or routing through a second AIRouter instance. The Python chat example uses the OpenAI SDK with the AIRouter address as its `base_url` and passes `vendor` explicitly.
 

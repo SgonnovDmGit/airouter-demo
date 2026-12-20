@@ -1,6 +1,6 @@
 # AIRouter Demo API
 
-Open [the OpenAPI file](openapi.yaml) in Swagger UI or give it to your AI agent
+Browse [Swagger UI](https://sgonnovdmgit.github.io/airouter-demo/) or give [the OpenAPI file](openapi.yaml) to your AI agent
 to help build an integration. The default API base URL is
 `http://localhost:8080`; use the deployed HTTPS address for a remote instance.
 
@@ -18,8 +18,8 @@ for example, creating an APIMart account returns
 `409 PROVIDER_NOT_IN_EDITION`. A Full-only route not registered in Demo
 does not appear in the snapshot and returns `404` in Demo.
 
-Shapes derived from prose are partial. Use the snapshot to browse methods,
-authentication, core fields and status codes, not as a strict schema validator
-for every request or response. Try the [Python and Go examples](../examples/README.md)
+The hosted reference is read-only. Send requests to your own instance.
+JSON fields follow the selected server build; model-specific constraints and
+conditional fields still depend on the requested operation. Try the [Python and Go examples](../examples/README.md)
 for a complete chat round trip and [the fixture smoke](chain.md) for local
 failover and chaining.

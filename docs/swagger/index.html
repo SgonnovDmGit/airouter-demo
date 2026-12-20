@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>AIRouter Demo | API reference</title>
+  <link rel="stylesheet" href="./swagger-ui.css">
+  <style>
+    :root { --navy: #102944; --mint: #46d49a; --link: #095794; }
+    body { margin: 0; min-height: 100vh; background: linear-gradient(#eef6fa, white 21rem); color: var(--navy); font: 16px "Segoe UI", sans-serif; }
+    header { background: var(--navy); border-bottom: 3px solid var(--mint); color: white; }
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 17px 20px; }
+    nav, .keys { max-width: 1460px; box-sizing: border-box; margin: auto; }
+    nav strong { margin-right: auto; }
+    nav a { color: white; font-weight: 600; text-underline-offset: 4px; }
+    nav a:hover { color: var(--mint); }
+    :focus-visible { outline: 3px solid #e29300; outline-offset: 2px; }
+    .keys { padding: 20px 20px 0; display: flex; flex-wrap: wrap; gap: 10px 28px; font-size: 14px; }
+    code { color: var(--link); }
+    .swagger-ui .info { margin: 24px 0; }
+    .swagger-ui .info .title { color: var(--navy); font-size: clamp(23px, 4vw, 34px); }
+    .swagger-ui .scheme-container, .swagger-ui .authorization__btn, .swagger-ui .info .url,
+    .swagger-ui .opblock .opblock-summary-description { display: none; }
+    .swagger-ui .opblock .opblock-summary-path { max-width: 100%; overflow-wrap: anywhere; }
+    .swagger-ui .opblock-summary-control { min-width: 0; }
+    .swagger-ui .opblock-body { overflow-x: auto; }
+    @media (max-width: 620px) {
+      nav strong { width: 100%; }
+      .swagger-ui .opblock .opblock-summary-path { font-size: 13px; padding: 0 5px; }
+      .swagger-ui .opblock .opblock-summary-method { min-width: 60px; font-size: 12px; }
+      .swagger-ui .opblock-tag { flex-wrap: wrap; }
+      .swagger-ui .opblock-tag small { flex-basis: 100%; order: 3; padding: 8px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="API reference">
+      <strong>AIRouter / API reference</strong>
+      <a href="https://github.com/SgonnovDmGit/airouter-demo">Quick start</a>
+      <a href="./openapi.yaml" download>Download OpenAPI</a>
+    </nav>
+  </header>
+  <main>
+    <div class="keys">
+      <span>Public &middot; no API key</span>
+      <span>Consumer &middot; <code>Authorization: Bearer &lt;key&gt;</code></span>
+      <span>Admin &middot; <code>X-Admin-Key</code></span>
+    </div>
+    <div id="swagger-ui"><p role="status">Loading API reference&hellip;</p></div>
+  </main>
+  <script src="./swagger-ui-bundle.js"></script>
+  <script src="./reference.js"></script>
+</body>
+</html>
