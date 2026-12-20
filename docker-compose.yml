@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${DB_USER:?Set DB_USER in .env}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      POSTGRES_DB: "${DB_NAME:?Set DB_NAME in .env}"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Wait for TCP, not the temporary Unix socket used during initialization.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  airouter:
+    image: docker.io/sgonnov/airouter-demo-release:2.28.2-admin.1.30.0@sha256:117df14d092e318c57c728310614c2bc4ad7005811735e0f6559de8383abcfe9
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: "${DB_USER:?Set DB_USER in .env}"
+      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      DB_NAME: "${DB_NAME:?Set DB_NAME in .env}"
+      DB_SSLMODE: disable
+      MASTER_KEY: "${MASTER_KEY:?Set MASTER_KEY in .env (openssl rand -base64 32)}"
+      ADMIN_API_KEY: "${ADMIN_API_KEY:-}"
+
+volumes:
+  postgres-data:

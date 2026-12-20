@@ -1,0 +1,22 @@
+services:
+  child-postgres:
+    extends:
+      file: docker-compose.yml
+      service: postgres
+    volumes:
+      - child-postgres-data:/var/lib/postgresql
+
+  child:
+    extends:
+      file: docker-compose.yml
+      service: airouter
+    depends_on: !override
+      child-postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: child-postgres
+    ports: !override
+      - "127.0.0.1:8081:8080"
+
+volumes:
+  child-postgres-data:

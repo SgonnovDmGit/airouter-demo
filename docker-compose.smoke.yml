@@ -1,0 +1,8 @@
+services:
+  mock:
+    image: python:3.12-alpine
+    command: ["python", "/fixture/mock-upstream.py"]
+    volumes:
+      - ./scripts/mock-upstream.py:/fixture/mock-upstream.py:ro
+    ports:
+      - "127.0.0.1:8082:8000"

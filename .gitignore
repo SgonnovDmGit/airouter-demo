@@ -4,21 +4,30 @@
 !.env.example
 
 # Локальные файлы агентов и редакторов
-CLAUDE.md
-.claude/settings.local.json
+/CLAUDE.*
+.claude/
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 
-# Планирование: в общем режиме эти файлы коммитит Solo Dev Hub
-docs/todo.md
-docs/done.md
-docs/bug-reports.md
-docs/backend-requirements/
-docs/client-requirements/
-docs/microservice-requirements/
-docs/server-requirements/
+# Локальные документы и служебное состояние
+/docs/todo.md
+/docs/todo.local.md
+/docs/release-runbook.md
+/docs/done.md
+/docs/bug-reports.md
+/docs/project.md
+/docs/backend-requirements/
+/docs/client-requirements/
+/docs/microservice-requirements/
+/docs/server-requirements/
+/docs/InOutBox/
+/docs/server-api/
+/docs/server-announcements/
+/docs/sdh_skills/
+/.sdh/
+__pycache__/
 
 # Черновики и логи
 .scratch/

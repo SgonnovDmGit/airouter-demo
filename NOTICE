@@ -1,0 +1,15 @@
+AIRouter Demo
+Copyright (c) 2026 Digital Mechanics
+
+The MIT license in LICENSE applies to the repository's documentation, Compose
+files, tools, and examples. It does not license the AIRouter binary or container
+image. Third-party components retain their own licenses.
+
+The AIRouter demo binary is available free of charge for evaluation and
+non-commercial self-hosting. The Full edition is available under a separate
+commercial license. Hosted providers may charge for their services separately.
+
+Third-party notices for the pinned build are in THIRD_PARTY_LICENSES and in the
+image at /usr/share/doc/airouter/THIRD_PARTY_LICENSES.
+
+Contact: support@digitalmechanics.dev

@@ -1,0 +1,50 @@
+name: Demo smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: false
+      - name: Prepare isolated fixture
+        run: |
+          set -euo pipefail
+          {
+            echo DB_USER=airouter
+            echo DB_NAME=airouter
+            echo "DB_PASSWORD=$(openssl rand -hex 32)"
+            echo "MASTER_KEY=$(openssl rand -base64 32)"
+            echo "ADMIN_API_KEY=$(openssl rand -hex 32)"
+          } > .env
+          pip install -r examples/python/requirements.txt openapi-spec-validator
+          python -m openapi_spec_validator docs/openapi.yaml
+      - name: Start and exercise the fixture
+        run: |
+          set -euo pipefail
+          set -a
+          source .env
+          set +a
+          export COMPOSE_FILE=docker-compose.yml:docker-compose.chain.yml:docker-compose.smoke.yml
+          export COMPOSE_PROJECT_NAME=airouter-smoke
+          docker compose config --quiet
+          docker compose up -d --wait
+          version="$(python -c 'import json; print(json.load(open("docs/openapi.yaml"))["info"]["version"])')"
+          python scripts/smoke.py --version "$version" --examples
+      - name: Stop fixture
+        if: always()
+        run: |
+          docker compose -p airouter-smoke -f docker-compose.yml -f docker-compose.chain.yml \
+            -f docker-compose.smoke.yml down
