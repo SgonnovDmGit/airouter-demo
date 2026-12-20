@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from openapi_wire import attach
 from registry import DOCKER_HUB, GHCR, publish
-from release import ROOT, main
+from release import ROOT, main, update_versions
 from smoke import contract_checker
 
 
@@ -35,6 +35,21 @@ class RegistryStub:
 
 
 class Publication(unittest.TestCase):
+    def test_readmes_follow_compose_and_preserve_localized_copy(self):
+        compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+        tag = compose.split(DOCKER_HUB + ":")[1].split("@")[0]
+        server, admin = tag.split("-admin.")
+        for name in ("README.md", "README.ru.md"):
+            with self.subTest(name=name):
+                text = (ROOT / name).read_text(encoding="utf-8")
+                self.assertEqual(update_versions(text, server, admin), text)
+                changed = update_versions(text, "3.1.7", "2.0.9")
+                self.assertIn("`3.1.7`", changed)
+                self.assertIn("`2.0.9`", changed)
+                self.assertEqual(update_versions(changed, server, admin), text)
+        with self.assertRaises(ValueError):
+            update_versions("# Demo\n", server, admin)
+
     def test_conflict_on_second_destination_prevents_first_write(self):
         reg = RegistryStub({MIRROR: "sha256:" + "b" * 64})
         with self.assertRaisesRegex(ValueError, "replace existing"):

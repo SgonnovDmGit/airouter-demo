@@ -1,3 +1,8 @@
 * text=auto eol=lf
 # Preserve the notices exactly as shipped in the container.
 THIRD_PARTY_LICENSES -text -whitespace
+
+# Count runnable integration examples, not the tooling that packages the demo.
+scripts/** -linguist-detectable
+examples/go/**.go -linguist-documentation
+examples/python/**.py -linguist-documentation

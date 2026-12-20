@@ -129,6 +129,14 @@ def worker(host, work, action, *args):
             run(*ssh, f"cat {remote}/candidate.tar", stdout=output)
 
 
+def update_versions(text, server, admin):
+    pattern = rf"(?m)^(\[\*\*[^`\n]+)`{VERSION}`([^`\n]+)`{VERSION}`(\*\*\]\(docker-compose\.yml\))"
+    updated, count = re.subn(pattern, rf"\g<1>`{server}`\g<2>`{admin}`\g<3>", text)
+    if count != 1:
+        raise ValueError("Expected one server and panel version line linked to Compose in each README")
+    return updated
+
+
 def review_files(work, tag, digest, spec, notices):
     review = work / "review"
     (review / "docs").mkdir(parents=True)
@@ -139,6 +147,9 @@ def review_files(work, tag, digest, spec, notices):
     shutil.copyfile(spec, review / "docs/openapi.yaml")
     shutil.copyfile(notices, review / "THIRD_PARTY_LICENSES")
     server, admin = tag.split("-admin.")
+    for name in ("README.md", "README.ru.md"):
+        updated = update_versions((ROOT / name).read_text(encoding="utf-8"), server, admin)
+        (review / name).write_text(updated, encoding="utf-8", newline="\n")
     chain = (ROOT / "docs/chain.md").read_text(encoding="utf-8")
     chain, count = re.subn(r"scripts/smoke\.py --version " + VERSION, f"scripts/smoke.py --version {server}", chain)
     if count != 2:

@@ -4,6 +4,8 @@
 
 **One integration for different AI APIs, on infrastructure you control.**
 
+[**Server `2.28.2` · Admin `1.30.0`**](docker-compose.yml) · Go · Flutter Web · PostgreSQL
+
 Connect your app to AIRouter instead of integrating each provider separately. Chat, video, speech, images, and embeddings for search all go through the same gateway. Each task has a consistent contract, and AIRouter handles the differences between provider APIs. Add models and providers without rewriting the integration in each app.
 
 [Quick start](#quick-start-with-a-hosted-provider) · [Try failover without a provider key](docs/chain.md#smoke-without-provider-charges) · [Discuss deployment and licensing](mailto:support@digitalmechanics.dev)

@@ -28,8 +28,9 @@ by itself changes neither a running installation nor the public demo.
    tag: a registry lookup and a push are not an atomic operation. A rerun
    uses the same archive, not a rebuild. Anonymous downloads verify all
    layers from Docker Hub and, when requested, GHCR.
-6. The maintainer reviews the staged Compose, notices, OpenAPI, smoke
-   instructions and bilingual notes together. They are not applied or
+6. The maintainer reviews the staged Compose, server and panel versions in
+   both READMEs, notices, OpenAPI, smoke instructions and bilingual notes
+   together. They are not applied or
    committed automatically. [Pages](../../.github/workflows/pages.yml)
    deploys only the [Swagger UI assets](../../scripts/build-pages.py)
    and the committed [snapshot](../openapi.yaml) when the relevant files
