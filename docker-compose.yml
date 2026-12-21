@@ -16,7 +16,7 @@ services:
       retries: 12
 
   airouter:
-    image: docker.io/sgonnov/airouter-demo-release:2.28.2-admin.1.30.0@sha256:117df14d092e318c57c728310614c2bc4ad7005811735e0f6559de8383abcfe9
+    image: docker.io/sgonnov/airouter-demo-release:2.30.0-admin.1.30.0@sha256:c548d984d14f623c6897a11c96c65ef77a0af676b5fa25ef50812975102a04b4
     restart: unless-stopped
     depends_on:
       postgres:

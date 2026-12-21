@@ -144,6 +144,23 @@ def verify_contract(base, admin, key, check):
     print("PASS live OpenAPI: Public, Consumer, Admin, missing keys and zero-cost failover")
 
 
+def verify_music_routes(base, key, version, check):
+    operations = []
+    if version >= (2, 29, 0):
+        operations.extend(("cover", "add-vocals", "add-instrumental", "remaster"))
+    if version >= (2, 30, 0):
+        operations.extend(("replace", "stems"))
+    for name in operations:
+        path = "/v1/audio/generations/" + name
+        # Invalid input exercises the authenticated decoder without creating a paid job.
+        for token, status, code in ((None, 401, "INVALID_AUTH"), (key, 400, "INVALID_REQUEST")):
+            error = request(base, "POST", path, key=token, body={}, status=status, code=code)
+            if check:
+                check("POST", path, error, status)
+    if operations:
+        print(f"PASS {len(operations)} music routes: missing key and invalid input")
+
+
 def fixture_attempts():
     return request(MOCK, "GET", "/stats")["attempts"]
 
@@ -206,7 +223,8 @@ def main():
         raise RuntimeError("Fixture must not have prior chat calls")
     providers = request(PARENT, "GET", "/admin/providers", admin=admin)["providers"]
     apimart = next(row for row in providers if row.get("predefined_code") == "apimart")
-    modern = tuple(map(int, args.version.split("."))) >= (2, 28, 0)
+    version = tuple(map(int, args.version.split(".")))
+    modern = version >= (2, 28, 0)
     if modern:
         provider_flags = {row.get("predefined_code"): row.get("available_in_edition") for row in providers}
         if provider_flags.get("apimart") is not False or provider_flags.get("deepseek") is not True:
@@ -229,6 +247,7 @@ def main():
         ("fixture-backup", 6, "http://mock:8000/backup/v1", "not-a-key"),
         ("fixture-primary", 6, "http://mock:8000/primary/v1", "not-a-key"),
     ])
+    verify_music_routes(direct_base, key, version, check)
     chat(direct_base, key, vendor, check)
     direct = fixture_attempts()
     verify_failover(direct)

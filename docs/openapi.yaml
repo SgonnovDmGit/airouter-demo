@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "AIRouter Demo",
-    "version": "2.28.2",
+    "version": "2.30.0",
     "description": "Routes and JSON fields for the pinned demo image. Consumer calls use a bearer key; admin calls use X-Admin-Key. Provider-specific options and conditional validation depend on the selected model. Full-only routes are excluded."
   },
   "servers": [
@@ -11765,6 +11765,14 @@
                   "$ref": "#/components/schemas/AsyncAcceptedResponse"
                 }
               }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
             }
           },
           "401": {
@@ -11776,14 +11784,519 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported route, input or model capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OWN_VOICE_NOT_READY: the voice is still being prepared or needs verification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
+        "description": "Generate music from a prompt. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AudioGenerationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/generations/add-instrumental": {
+      "post": {
+        "summary": "POST /v1/audio/generations/add-instrumental",
+        "tags": [
+          "Consumer"
+        ],
+        "security": [
+          {
+            "ConsumerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioGenerationResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncAcceptedResponse"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported route, input or model capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Add backing music to a vocal recording. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioAddInstrumentalRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/generations/add-vocals": {
+      "post": {
+        "summary": "POST /v1/audio/generations/add-vocals",
+        "tags": [
+          "Consumer"
+        ],
+        "security": [
+          {
+            "ConsumerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioGenerationResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncAcceptedResponse"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported route, input or model capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Add vocals using lyrics or a prompt. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioAddVocalsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/generations/cover": {
+      "post": {
+        "summary": "POST /v1/audio/generations/cover",
+        "tags": [
+          "Consumer"
+        ],
+        "security": [
+          {
+            "ConsumerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioGenerationResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncAcceptedResponse"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported route, input or model capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TRACK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Create a cover from uploaded audio or a compatible track ID. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioCoverRequest"
               }
             }
           }
@@ -11819,6 +12332,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/AsyncAcceptedResponse"
                 }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
               }
             }
           },
@@ -11871,14 +12392,489 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
+        "description": "Continue a track from a point in seconds. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AudioGenerationExtendRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/generations/remaster": {
+      "post": {
+        "summary": "POST /v1/audio/generations/remaster",
+        "tags": [
+          "Consumer"
+        ],
+        "security": [
+          {
+            "ConsumerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioGenerationResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncAcceptedResponse"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported route, input or model capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Remaster an existing recording. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioRemasterRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/generations/replace": {
+      "post": {
+        "summary": "POST /v1/audio/generations/replace",
+        "tags": [
+          "Consumer"
+        ],
+        "security": [
+          {
+            "ConsumerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioGenerationResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncAcceptedResponse"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TRACK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TRACK_ROUTE_UNAVAILABLE, UPSTREAM_REJECTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replace a passage without changing the length of a Lyria track. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioGenerationReplaceRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audio/generations/stems": {
+      "post": {
+        "summary": "POST /v1/audio/generations/stems",
+        "tags": [
+          "Consumer"
+        ],
+        "security": [
+          {
+            "ConsumerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioGenerationResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncAcceptedResponse"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "/v1/requests/{request_id}"
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TRACK_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MODEL_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unsupported route, input or model capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "NO_PROVIDER_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "UPSTREAM_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Split a Lyria track into vocals, bass, drums and other instruments. The built-in Demo providers do not process music. Check servable_by in GET /v1/models for a compatible Full route.",
+        "parameters": [
+          {
+            "name": "X-Async",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "allow"
+              ]
+            },
+            "description": "Allow deferred processing. Poll the Location returned with HTTP 202."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioGenerationStemsRequest"
               }
             }
           }
@@ -13833,7 +14829,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Use the complete file link as issued, including any extension. Treat it as a credential."
           }
         ],
         "responses": {
@@ -13893,7 +14890,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Use the complete file link as issued, including any extension. Treat it as a credential."
           }
         ],
         "responses": {
@@ -14050,7 +15048,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Poll a deferred request. For music edits, result contains the operation's HTTP 200 payload."
       }
     },
     "/v1/server-info": {
@@ -16697,6 +17696,133 @@
           }
         }
       },
+      "AudioAddInstrumentalRequest": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "audio": {
+            "type": "string",
+            "pattern": "^(https://|data:audio/(mpeg|wav|mp4);base64,)",
+            "description": "HTTPS URL or base64 data URI (up to 25 MiB decoded)."
+          },
+          "max_mode": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "string"
+          },
+          "negative_style": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          }
+        },
+        "required": [
+          "vendor",
+          "model",
+          "audio"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "vendor": "suno",
+          "model": "suno-v6",
+          "audio": "https://example.org/clip.mp3",
+          "style": "acoustic"
+        }
+      },
+      "AudioAddVocalsRequest": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "audio": {
+            "type": "string",
+            "pattern": "^(https://|data:audio/(mpeg|wav|mp4);base64,)",
+            "description": "HTTPS URL or base64 data URI (up to 25 MiB decoded)."
+          },
+          "max_mode": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "string"
+          },
+          "negative_style": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lyrics": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "vocal_gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          }
+        },
+        "required": [
+          "vendor",
+          "model",
+          "audio"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "lyrics"
+            ]
+          },
+          {
+            "required": [
+              "prompt"
+            ]
+          }
+        ],
+        "example": {
+          "vendor": "suno",
+          "model": "suno-v6",
+          "audio": "https://example.org/clip.mp3",
+          "prompt": "A song about summer"
+        }
+      },
       "AudioAlignedWord": {
         "type": "object",
         "properties": {
@@ -16714,11 +17840,159 @@
           }
         }
       },
+      "AudioCoverRequest": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "audio": {
+            "type": "string",
+            "pattern": "^(https://|data:audio/(mpeg|wav|mp4);base64,)",
+            "description": "HTTPS URL or base64 data URI (up to 25 MiB decoded)."
+          },
+          "max_mode": {
+            "type": "boolean"
+          },
+          "style": {
+            "type": "string"
+          },
+          "negative_style": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lyrics": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "prompt": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "vocal_gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "instrumental": {
+            "type": "boolean"
+          },
+          "track_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.5
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "lyrics"
+            ]
+          },
+          {
+            "required": [
+              "prompt"
+            ]
+          },
+          {
+            "required": [
+              "instrumental"
+            ],
+            "properties": {
+              "instrumental": {
+                "enum": [
+                  true
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Choose exactly one of lyrics, prompt or instrumental: true.",
+        "anyOf": [
+          {
+            "required": [
+              "vendor",
+              "model",
+              "audio"
+            ],
+            "not": {
+              "required": [
+                "track_id"
+              ]
+            }
+          },
+          {
+            "required": [
+              "track_id"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "vendor"
+                  ]
+                },
+                {
+                  "required": [
+                    "model"
+                  ]
+                },
+                {
+                  "required": [
+                    "audio"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "example": {
+          "vendor": "suno",
+          "model": "suno-v6",
+          "audio": "https://example.org/clip.mp3",
+          "instrumental": true
+        }
+      },
       "AudioGenerationExtendRequest": {
         "type": "object",
         "properties": {
           "continue_at": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "extend_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 164,
+            "default": 60
           },
           "full": {
             "type": "boolean"
@@ -16729,6 +18003,18 @@
           "prompt": {
             "type": "string"
           },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
+          },
           "style": {
             "type": "string"
           },
@@ -16736,11 +18022,40 @@
             "type": "string"
           },
           "track_id": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
-          "track_id"
+          "track_id",
+          "continue_at"
+        ],
+        "additionalProperties": false
+      },
+      "AudioGenerationImage": {
+        "type": "object",
+        "properties": {
+          "data_url": {
+            "type": "string",
+            "pattern": "^data:image/(png|jpeg|webp|gif);base64,"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "url"
+            ]
+          },
+          {
+            "required": [
+              "data_url"
+            ]
+          }
         ]
       },
       "AudioGenerationInfo": {
@@ -16795,6 +18110,11 @@
           "mime_type": {
             "type": "string"
           },
+          "stem": {
+            "type": "string",
+            "description": "Part name from the provider, typically bass, drums, vocals or other.",
+            "example": "vocals"
+          },
           "title": {
             "type": "string"
           },
@@ -16803,17 +18123,67 @@
           }
         }
       },
+      "AudioGenerationOwnVoiceReserved": {
+        "type": "object",
+        "properties": {
+          "provider_account": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AudioGenerationUsage"
+          },
+          "voice_id": {
+            "type": "string"
+          }
+        }
+      },
       "AudioGenerationParametersIgnored": {
         "type": "object",
         "properties": {
+          "bpm": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationNumber"
+          },
+          "duration_seconds": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationNumber"
+          },
+          "extend_seconds": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationNumber"
+          },
           "full": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationFlag"
+          },
+          "images": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationNumber"
+          },
+          "instrumental": {
             "$ref": "#/components/schemas/IgnoredAudioGenerationFlag"
           },
           "lyrics": {
             "$ref": "#/components/schemas/IgnoredAudioGenerationText"
           },
+          "max_mode": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationFlag"
+          },
+          "negative_style": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationText"
+          },
+          "own_voice_sample": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationReason"
+          },
           "prompt": {
             "$ref": "#/components/schemas/IgnoredAudioGenerationText"
+          },
+          "response_format": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationText"
+          },
+          "seed": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationNumber"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/IgnoredAudioGenerationNumber"
           },
           "style": {
             "$ref": "#/components/schemas/IgnoredAudioGenerationText"
@@ -16824,23 +18194,107 @@
           "vocal_gender": {}
         }
       },
+      "AudioGenerationReplaceRequest": {
+        "type": "object",
+        "properties": {
+          "end_s": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Seconds. Must exceed start_s and not exceed the known track length."
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "start_s": {
+            "type": "number",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "track_id",
+          "start_s",
+          "end_s"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "track_id": "7b10425a-8602-4420-a35c-d3cb221fa36b",
+          "start_s": 0,
+          "end_s": 12.5
+        }
+      },
       "AudioGenerationRequest": {
         "type": "object",
         "properties": {
+          "bpm": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Route limits are reported in parameters_ignored."
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudioGenerationImage"
+            }
+          },
           "lyrics": {
             "type": "string"
+          },
+          "max_mode": {
+            "type": "boolean"
           },
           "model": {
             "type": "string"
           },
           "n": {
-            "type": "integer"
+            "type": "integer",
+            "enum": [
+              1
+            ]
           },
           "own_voice": {
             "type": "string"
           },
+          "own_voice_sample": {
+            "$ref": "#/components/schemas/AudioVoiceSample"
+          },
           "prompt": {
             "type": "string"
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
           },
           "style": {
             "type": "string"
@@ -16852,7 +18306,11 @@
             "type": "string"
           },
           "vocal_gender": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
           }
         },
         "required": [
@@ -16879,6 +18337,9 @@
           "model": {
             "type": "string"
           },
+          "own_voice_reserved": {
+            "$ref": "#/components/schemas/AudioGenerationOwnVoiceReserved"
+          },
           "parameters_ignored": {
             "$ref": "#/components/schemas/AudioGenerationParametersIgnored"
           },
@@ -16888,6 +18349,30 @@
           "usage": {
             "$ref": "#/components/schemas/AudioGenerationUsage"
           }
+        }
+      },
+      "AudioGenerationStemsRequest": {
+        "type": "object",
+        "properties": {
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          },
+          "track_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "track_id"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "track_id": "7b10425a-8602-4420-a35c-d3cb221fa36b"
         }
       },
       "AudioGenerationUsage": {
@@ -17148,6 +18633,56 @@
           "mime_type": {
             "type": "string"
           }
+        }
+      },
+      "AudioRemasterRequest": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "audio": {
+            "type": "string",
+            "pattern": "^(https://|data:audio/(mpeg|wav|mp4);base64,)",
+            "description": "HTTPS URL or base64 data URI (up to 25 MiB decoded)."
+          },
+          "max_mode": {
+            "type": "boolean"
+          },
+          "variation": {
+            "type": "string",
+            "enum": [
+              "subtle",
+              "normal",
+              "high"
+            ],
+            "default": "normal"
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "default": "mp3"
+          }
+        },
+        "required": [
+          "vendor",
+          "model",
+          "audio"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "vendor": "suno",
+          "model": "suno-v6",
+          "audio": "https://example.org/clip.mp3",
+          "variation": "subtle"
         }
       },
       "AudioSpeechRequest": {
@@ -21456,6 +22991,9 @@
           "output_budget": {
             "$ref": "#/components/schemas/OutputBudgetErrorInfo"
           },
+          "own_voice_reserved": {
+            "$ref": "#/components/schemas/AudioGenerationOwnVoiceReserved"
+          },
           "parameters": {
             "type": "object",
             "additionalProperties": {
@@ -21479,6 +23017,9 @@
           },
           "request_id": {
             "type": "string"
+          },
+          "reserve_error": {
+            "$ref": "#/components/schemas/AudioVoiceError"
           },
           "state": {
             "type": "string"
@@ -21535,6 +23076,28 @@
           },
           "requested": {
             "type": "boolean"
+          }
+        }
+      },
+      "IgnoredAudioGenerationNumber": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "number"
+          }
+        }
+      },
+      "IgnoredAudioGenerationReason": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },

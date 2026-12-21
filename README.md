@@ -4,7 +4,7 @@
 
 **One integration for different AI APIs, on infrastructure you control.**
 
-[**Server `2.28.2` · Admin `1.30.0`**](docker-compose.yml) · Go · Flutter Web · PostgreSQL
+[**Server `2.30.0` · Admin `1.30.0`**](docker-compose.yml) · [What's new](Changelog.md) · Go · Flutter Web · PostgreSQL
 
 Connect your app to AIRouter instead of integrating each provider separately. Chat, video, speech, images, and embeddings for search all go through the same gateway. Each task has a consistent contract, and AIRouter handles the differences between provider APIs. Add models and providers without rewriting the integration in each app.
 
@@ -42,7 +42,7 @@ If a requested duration is unavailable, for example, AIRouter can substitute a s
 
 ## Why Buy the Full Edition
 
-**Use the demo** to test the integration, backup routes, and cost tracking with the demo's set of providers. **Use the Full edition to test your own provider and model stack.** It adds direct OpenAI and Anthropic integrations, a wider choice of video models and routes across families such as Kling, Veo, and Seedance, more speech and image models, and Suno music generation through APIMart and RunAPI. Your app keeps the same contracts. **Both editions are self-hosted.**
+**Use the demo** to test the integration, backup routes, and cost tracking with the demo's set of providers. **Use the Full edition to test your own provider and model stack.** It adds direct OpenAI and Anthropic integrations, a wider choice of video models and routes across families such as Kling, Veo, and Seedance, more speech and image models, and music generation and editing with Suno and Lyria. Your app keeps the same contracts. **Both editions are self-hosted.**
 
 **See AIRouter in use:** [D'Lemma](https://dlemma.tech/) is a SaaS product that uses AIRouter to work with AI models.
 
@@ -52,7 +52,7 @@ If a requested duration is unavailable, for example, AIRouter can substitute a s
 | Video generation | Try the job-to-result flow with supported ProxyAPI video models | More video models and routes through integrations such as APIMart, RunAPI and OpenRouter |
 | Transcription and speech | Try transcription through ProxyAPI and speech through ProxyAPI or SiliconFlow | More speech and transcription options, including routes through RunAPI and Yandex SpeechKit |
 | Image generation and editing | Generate images through SiliconFlow or ProxyAPI; editing depends on the selected model | More models and formats for generation and image editing |
-| Music and songs | Not available | Suno through supported APIMart and RunAPI routes |
+| Music and songs | Explore the API in Swagger UI; the demo providers do not process music | Generate and edit songs with Suno and Lyria. Depending on the route, add vocals, remaster audio, replace a passage or split a track into stems |
 | Fault tolerance, access and usage | Failover between eligible routes when configured; key and model access per app; usage and charges per consumer | Same controls, with more upstreams to choose from |
 | Scaling across environments | Connect other AIRouter instances as model sources | Same connection model |
 | Built-in provider integrations | DeepSeek, SiliconFlow, ProxyAPI | Also AI Tunnel, Anthropic, APIMart, BotHub, Cloud.ru, GigaChat, OpenAI, OpenRouter, RunAPI, Together AI and Yandex |
@@ -90,9 +90,11 @@ To try chat and failover without a provider key or charges, use the [local smoke
 
 ### 1. Start the demo
 
-From the cloned repository, copy `.env.example` to `.env`:
+For a **new installation**, clone the repository with Git and create `.env`. Already running AIRouter? [Update without replacing your keys](docs/updating.md).
 
 ```bash
+git clone https://github.com/SgonnovDmGit/airouter-demo.git
+cd airouter-demo
 cp .env.example .env
 openssl rand -hex 32
 openssl rand -base64 32

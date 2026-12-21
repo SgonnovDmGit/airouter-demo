@@ -159,9 +159,55 @@ def operation(method, path, body, query):
     return op
 
 
+def music_operations(paths):
+    base = "/v1/audio/generations"
+    if base + "/cover" not in paths:
+        return
+    descriptions = {
+        "": "Generate music from a prompt.",
+        "/extend": "Continue a track from a point in seconds.",
+        "/cover": "Create a cover from uploaded audio or a compatible track ID.",
+        "/add-vocals": "Add vocals using lyrics or a prompt.",
+        "/add-instrumental": "Add backing music to a vocal recording.",
+        "/remaster": "Remaster an existing recording.",
+        "/replace": "Replace a passage without changing the length of a Lyria track.",
+        "/stems": "Split a Lyria track into vocals, bass, drums and other instruments.",
+    }
+    track_edits = base + "/replace" in paths
+    if not track_edits:
+        descriptions["/cover"] = "Create a cover from uploaded audio."
+    for suffix, text in descriptions.items():
+        if base + suffix not in paths:
+            continue
+        op = paths[base + suffix]["post"]
+        op["description"] = (text + " The built-in Demo providers do not process music. "
+                             "Check servable_by in GET /v1/models for a compatible Full route.")
+        op["parameters"] = [{"name": "X-Async", "in": "header", "schema": {"type": "string", "enum": ["allow"]},
+                             "description": "Allow deferred processing. Poll the Location returned with HTTP 202."}]
+        responses = op["responses"]
+        responses["202"] = {"headers": {"Location": {"schema": {"type": "string"},
+                                                     "description": "/v1/requests/{request_id}"}}}
+        for code, message in {"400": "INVALID_REQUEST", "403": "MODEL_NOT_ALLOWED",
+                              "422": "Unsupported route, input or model capability",
+                              "502": "Upstream failure", "503": "NO_PROVIDER_AVAILABLE",
+                              "504": "UPSTREAM_TIMEOUT"}.items():
+            responses.setdefault(code, {"description": message})
+        if suffix in ("/replace", "/stems", "/extend") or (suffix == "/cover" and track_edits):
+            responses["404"] = {"description": "TRACK_NOT_FOUND"}
+    if track_edits:
+        paths[base]["post"]["responses"]["409"] = {
+            "description": "OWN_VOICE_NOT_READY: the voice is still being prepared or needs verification."}
+        for method in ("get", "head"):
+            paths["/v1/refs/{token}"][method]["parameters"][0]["description"] = (
+                "Use the complete file link as issued, including any extension. Treat it as a credential.")
+        paths["/v1/requests/{id}"]["get"]["description"] = (
+            "Poll a deferred request. For music edits, result contains the operation's HTTP 200 payload.")
+
+
 def enrich(paths, version):
     """Media and build-specific details not encoded in the contract headings."""
     chat = paths["/v1/chat/completions"]["post"]
+    music_operations(paths)
     standard_chat = tuple(map(int, version.split("."))) >= (2, 28, 0)
     chat["required_fields"] = ["model", "messages"] if standard_chat else ["vendor", "model", "messages"]
     paths["/v1/chat/completions/stream"]["post"]["required_fields"] = chat["required_fields"]
