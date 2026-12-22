@@ -1,3 +1,4 @@
+from datetime import date
 import json
 from pathlib import Path
 import tempfile
@@ -6,7 +7,7 @@ from unittest.mock import patch
 
 from openapi_wire import attach
 from registry import DOCKER_HUB, GHCR, publish
-from release import ROOT, main, update_versions
+from release import ROOT, main, release_notes, update_versions
 from smoke import contract_checker
 
 
@@ -35,6 +36,28 @@ class RegistryStub:
 
 
 class Publication(unittest.TestCase):
+    def test_bilingual_notes_select_one_tag_and_keep_the_publication_date(self):
+        def entry(text):
+            return (f"## [Unreleased]\n\nFuture\n\n## [Image {TAG}]\n\n{text}\n\n"
+                    "## [Image 1.0.0-admin.1.0.0] — 2025-05-15\n\nEarlier")
+
+        logs = {"Changelog.md": entry("[Upgrade](docs/updating.md)"),
+                "Changelog.ru.md": entry("[Обновление](docs/updating.md)")}
+        draft, notes = release_notes(logs, TAG, ACCEPTED)
+        self.assertEqual(draft, logs)
+        self.assertNotIn("Future", notes)
+        self.assertNotIn("Earlier", notes)
+        self.assertIn("Обновление", notes)
+        self.assertEqual(notes.count(f"/blob/{TAG}/docs/updating.md"), 2)
+        self.assertIn(HUB, notes)
+        self.assertIn(ACCEPTED, notes)
+        dated, _ = release_notes(logs, TAG, ACCEPTED, date(2026, 1, 1))
+        self.assertTrue(all("2026-01-01" in text for text in dated.values()))
+        self.assertEqual(release_notes(dated, TAG, ACCEPTED, date(2026, 1, 2)), (dated, notes))
+        for bad in (entry(""), entry("Other").replace(TAG, "1.2.4-admin.4.5.6"), entry("Other") * 2):
+            with self.assertRaises(ValueError):
+                release_notes({**logs, "Changelog.ru.md": bad}, TAG, ACCEPTED)
+
     def test_readmes_follow_compose_and_preserve_localized_copy(self):
         compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
         tag = compose.split(DOCKER_HUB + ":")[1].split("@")[0]
@@ -88,6 +111,41 @@ class Publication(unittest.TestCase):
 
 
 class Snapshot(unittest.TestCase):
+    def test_music_operations_and_async_results(self):
+        path = ROOT / "docs/openapi.yaml"
+        spec = json.loads(path.read_bytes())
+        if tuple(map(int, spec["info"]["version"].split("."))) < (2, 30, 0):
+            self.skipTest("The pinned server predates track editing")
+        check = contract_checker(path, spec["info"]["version"])
+        base = "/v1/audio/generations/"
+        upload = {"vendor": "suno", "model": "suno-v6", "audio": "https://example.org/my.mp3"}
+        track = {"track_id": "26682159-45fc-4966-883a-da8bb63bc629"}
+        for operation, body in (
+            ("cover", {**upload, "lyrics": "My song"}), ("cover", {**track, "instrumental": True}),
+            ("add-vocals", {**upload, "prompt": "A summer song"}), ("add-instrumental", upload),
+            ("remaster", {**upload, "variation": "high"}), ("stems", track),
+            ("replace", {**track, "start_s": 0, "end_s": 1.5, "seed": 0}),
+        ):
+            with self.subTest(operation=operation, body=body):
+                check("POST", base + operation, body, "request")
+                check("POST", base + operation, {"request_id": track["track_id"], "status": "pending"}, 202)
+        for operation, body in (
+            ("cover", {**upload, **track, "instrumental": True}), ("cover", {**track, "instrumental": False}),
+            ("cover", {**track, "model": "suno", "prompt": "Hello"}), ("add-vocals", upload),
+            ("add-vocals", {**upload, "lyrics": "Text", "prompt": "Hello"}),
+            ("remaster", {**upload, "variation": "light"}), ("add-instrumental", {**upload, "lyrics": "Text"}),
+            ("replace", {**track, "end_s": 2}), ("replace", {**track, "start_s": -1, "end_s": 2}),
+            ("stems", {**track, "vendor": "google"}), ("extend", {**track, "continue_at": 1, "extend_seconds": 165}),
+        ):
+            with self.subTest(operation=operation, body=body), self.assertRaises(RuntimeError):
+                check("POST", base + operation, body, "request")
+        result = {"data": [{"stem": "vocals", "mime_type": "audio/mp4", "b64_json": "AAAA"}],
+                  "parameters_ignored": {"strength": {"requested": 0.4, "reason": "route_cannot_carry"}}}
+        check("POST", base + "stems", result)
+        result["parameters_ignored"]["strength"]["requested"] = "0.4"
+        with self.assertRaisesRegex(RuntimeError, "strength"):
+            check("POST", base + "stems", result)
+
     def test_no_unreviewed_route(self):
         with self.assertRaisesRegex(ValueError, "Review new routes"):
             attach({"paths": {"/v1/unreviewed": {"post": {}}}},

@@ -31,6 +31,12 @@ POST /v1/audio/speech AudioSpeechRequest 200:AudioSpeechResponse
 POST /v1/audio/transcriptions AudioTranscriptionsRequest 200:AudioTranscriptionsResponse
 POST /v1/audio/generations AudioGenerationRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
 POST /v1/audio/generations/extend AudioGenerationExtendRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
+POST /v1/audio/generations/cover AudioCoverRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
+POST /v1/audio/generations/add-vocals AudioAddVocalsRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
+POST /v1/audio/generations/add-instrumental AudioAddInstrumentalRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
+POST /v1/audio/generations/remaster AudioRemasterRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
+POST /v1/audio/generations/replace AudioGenerationReplaceRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
+POST /v1/audio/generations/stems AudioGenerationStemsRequest 200:AudioGenerationResponse 202:AsyncAcceptedResponse
 POST /v1/audio/lyrics AudioLyricsRequest 200:AudioLyricsResponse
 POST /v1/audio/lyrics/blend AudioLyricsBlendRequest 200:AudioLyricsResponse
 POST /v1/audio/lyrics/aligned AudioLyricsAlignedRequest 200:AudioLyricsAlignedResponse
@@ -225,6 +231,9 @@ REQUIRED = {
     "AudioLyricsRequest": "vendor model prompt", "AudioLyricsBlendRequest": "vendor model lyrics_a lyrics_b",
     "AudioLyricsAlignedRequest": "track_id", "AudioStylesRequest": "vendor model description",
     "AudioGenerationRequest": "vendor model prompt", "AudioVoiceReserveRequest": "sample",
+    "AudioCoverRequest": "", "AudioAddVocalsRequest": "vendor model audio",
+    "AudioAddInstrumentalRequest": "vendor model audio", "AudioRemasterRequest": "vendor model audio",
+    "AudioGenerationReplaceRequest": "track_id start_s end_s", "AudioGenerationStemsRequest": "track_id",
     "AudioVoiceVerificationRequest": "recording", "DecisionsRequest": "vendor model input questions",
     "EmbeddingsRequest": "vendor model input", "ModerationsRequest": "vendor model input",
     "CreateAdminRequest": "login", "DeliveryFeature": "carries", "PatchSettingRequest": "value",
@@ -353,6 +362,8 @@ class Schemas:
             return raw_field(owner, key)
         if typ == "time.Time":
             return {"type": "string", "format": "date-time"}
+        if typ == "json.Number":
+            return {"type": "number"}
         if re.fullmatch("u?int[0-9]*", typ):
             return {"type": "integer"}
         if typ in {"string", "bool", "float64"}:
@@ -389,7 +400,104 @@ class Schemas:
             self.schemas[name]["required"] = fields
 
 
+def music_types(types):
+    # The Go decoder accepts different subsets of the same DTO for each operation.
+    source = types.get("AudioGenerationReworkRequest")
+    if not source:
+        return
+    common = "vendor model audio max_mode"
+    style = " style negative_style title"
+    vocals = style + " lyrics prompt vocal_gender"
+    variants = {
+        "AudioCoverRequest": vocals + " instrumental track_id strength seed",
+        "AudioAddVocalsRequest": vocals,
+        "AudioAddInstrumentalRequest": style,
+        "AudioRemasterRequest": " variation",
+    }
+    for name, fields in variants.items():
+        keys = (common + fields).split()
+        if "response_format" in source:
+            keys.append("response_format")
+        else:  # 2.29 predates cover by track ID.
+            keys = [k for k in keys if k not in {"track_id", "strength", "seed"}]
+        types[name] = {k: source[k] for k in keys}
+    if set(source) != set().union(*(types[name] for name in variants)):
+        raise ValueError("Review new audio rework fields against the operation decoders")
+
+
+def music_constraints(schemas):
+    if "AudioCoverRequest" not in schemas:
+        return
+    for name in ("AudioCoverRequest", "AudioAddVocalsRequest", "AudioAddInstrumentalRequest",
+                 "AudioRemasterRequest", "AudioGenerationReplaceRequest", "AudioGenerationStemsRequest",
+                 "AudioGenerationRequest", "AudioGenerationExtendRequest"):
+        if name not in schemas:
+            continue
+        schema = schemas[name]
+        fields = schema["properties"]
+        if name != "AudioGenerationRequest":
+            schema["additionalProperties"] = False
+        if "track_id" in fields:
+            fields["track_id"]["format"] = "uuid"
+        if "response_format" in fields:
+            fields["response_format"].update(enum=["mp3", "wav"], default="mp3")
+        if "seed" in fields:
+            fields["seed"]["minimum"] = 0
+        if "vocal_gender" in fields:
+            fields["vocal_gender"]["enum"] = ["male", "female"]
+        if "audio" in fields:
+            fields["audio"].update(pattern=r"^(https://|data:audio/(mpeg|wav|mp4);base64,)",
+                                   description="HTTPS URL or base64 data URI (up to 25 MiB decoded).")
+            for key in ("vendor", "model", "lyrics", "prompt"):
+                if key in fields:
+                    fields[key]["pattern"] = r"\S"
+    cover = schemas["AudioCoverRequest"]
+    modes = [{"required": ["lyrics"]}, {"required": ["prompt"]}]
+    schemas["AudioAddVocalsRequest"]["oneOf"] = modes
+    cover["oneOf"] = modes + [{"required": ["instrumental"], "properties": {"instrumental": {"enum": [True]}}}]
+    cover["description"] = "Choose exactly one of lyrics, prompt or instrumental: true."
+    upload = ["vendor", "model", "audio"]
+    if "track_id" in cover["properties"]:
+        cover["properties"]["strength"].update(minimum=0, maximum=1, default=0.5)
+        cover["anyOf"] = [
+            {"required": upload, "not": {"required": ["track_id"]}},
+            {"required": ["track_id"], "not": {"anyOf": [{"required": [k]} for k in upload]}},
+        ]
+    else:
+        cover["required"] = upload
+    schemas["AudioRemasterRequest"]["properties"]["variation"].update(
+        enum=["subtle", "normal", "high"], default="normal")
+    if "AudioGenerationReplaceRequest" in schemas:
+        fields = schemas["AudioGenerationReplaceRequest"]["properties"]
+        fields["start_s"]["minimum"] = 0
+        fields["end_s"].update(minimum=0, exclusiveMinimum=True,
+                               description="Seconds. Must exceed start_s and not exceed the known track length.")
+        schemas["AudioGenerationOut"]["properties"]["stem"].update(
+            description="Part name from the provider, typically bass, drums, vocals or other.", example="vocals")
+        song = schemas["AudioGenerationRequest"]["properties"]
+        song["n"]["enum"] = [1]
+        song["bpm"]["minimum"] = song["duration_seconds"]["minimum"] = 1
+        song["duration_seconds"]["description"] = "Route limits are reported in parameters_ignored."
+        image = schemas["AudioGenerationImage"]
+        image.update(additionalProperties=False, oneOf=[{"required": ["url"]}, {"required": ["data_url"]}])
+        image["properties"]["url"]["pattern"] = "^https://"
+        image["properties"]["data_url"]["pattern"] = "^data:image/(png|jpeg|webp|gif);base64,"
+        extend = schemas["AudioGenerationExtendRequest"]
+        extend["required"] = ["track_id", "continue_at"]
+        extend["properties"]["continue_at"].update(minimum=0, exclusiveMinimum=True)
+        extend["properties"]["extend_seconds"].update(minimum=1, maximum=164, default=60)
+        track = {"track_id": "7b10425a-8602-4420-a35c-d3cb221fa36b"}
+        schemas["AudioGenerationReplaceRequest"]["example"] = {**track, "start_s": 0, "end_s": 12.5}
+        schemas["AudioGenerationStemsRequest"]["example"] = track
+    audio = {"vendor": "suno", "model": "suno-v6", "audio": "https://example.org/clip.mp3"}
+    cover["example"] = {**audio, "instrumental": True}
+    schemas["AudioAddVocalsRequest"]["example"] = {**audio, "prompt": "A song about summer"}
+    schemas["AudioAddInstrumentalRequest"]["example"] = {**audio, "style": "acoustic"}
+    schemas["AudioRemasterRequest"]["example"] = {**audio, "variation": "subtle"}
+
+
 def attach(spec, types):
+    music_types(types)
     wire = Schemas(types)
     wire.schema("ErrorResponse")
     mapping = bindings()
@@ -458,4 +566,5 @@ def attach(spec, types):
     wire.schemas["DecisionsRequest"]["properties"]["input"] = {"type": "string"}
     wire.schemas["EmbeddingsRequest"]["properties"]["encoding_format"]["enum"] = ["float"]
     wire.schemas["EmbeddingsRequest"]["properties"]["dimensions"]["minimum"] = 1
+    music_constraints(wire.schemas)
     spec["components"]["schemas"] = dict(sorted(wire.schemas.items()))

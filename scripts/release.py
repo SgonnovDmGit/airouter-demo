@@ -1,6 +1,7 @@
 """Prepare one manual AIRouter Demo update. Only --publish writes to registries."""
 
 import argparse
+from datetime import date
 import hashlib
 import json
 import os
@@ -137,7 +138,44 @@ def update_versions(text, server, admin):
     return updated
 
 
-def review_files(work, tag, digest, spec, notices):
+def release_notes(logs, tag, digest, published=None):
+    """Use only the matching image sections, never unrelated Unreleased notes."""
+    project = "https://github.com/SgonnovDmGit/airouter-demo"
+    root = f"{project}/blob/{tag}/"
+    hub = "https://hub.docker.com/r/" + DOCKER_HUB.removeprefix("docker.io/")
+    headings = r"(?m)^## \[Image ([^\]]+)\](?: — (\d{4}-\d{2}-\d{2}))?$"
+    sections = []
+    history = None
+    dated = {}
+    for name, title, link, archive in (
+        ("Changelog.md", "What's new", "[Run with Docker Compose](README.md#quick-start-with-a-hosted-provider)",
+         "GitHub's Source code archives contain setup files and examples, not the AIRouter executable."),
+        ("Changelog.ru.md", "Что нового", "[Запустить через Docker Compose](README.ru.md#быстрый-старт-с-облачным-провайдером)",
+         "В архивах Source code на GitHub лежат файлы для запуска и примеры, а не исполняемый файл AIRouter."),
+    ):
+        text = logs[name]
+        entries = re.findall(headings, text)
+        if history is not None and entries != history:
+            raise ValueError("English and Russian image tags or dates differ")
+        history = entries
+        matches = [m for m in re.finditer(headings, text) if m[1] == tag]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one '## [Image {tag}]' section in {name}")
+        match = matches[0]
+        body = re.split(r"(?m)^## ", text[match.end():], maxsplit=1)[0].strip()
+        if not body:
+            raise ValueError(f"Empty release notes for {tag} in {name}")
+        if published and not match[2]:
+            text = text[:match.end()] + f" — {published.isoformat()}" + text[match.end():]
+        dated[name] = text
+        # Relative links on a GitHub Release must refer to the selected tag, not main.
+        section = f"**{link}** · [Docker Hub]({hub})\n\n## {title}\n\n{body}\n\n{archive}"
+        sections.append(re.sub(r"\]\((?![a-zA-Z]+:|#)", "](" + root, section))
+    sections.append(f"`{DOCKER_HUB}:{tag}` · `linux/amd64` / `linux/arm64`\n\nOCI index: `{digest}`")
+    return dated, "\n\n---\n\n".join(sections) + "\n"
+
+
+def review_files(work, tag, digest, spec, notices, published=None):
     review = work / "review"
     (review / "docs").mkdir(parents=True)
     compose, count = PIN.subn(f"{DOCKER_HUB}:{tag}@{digest}", (ROOT / "docker-compose.yml").read_text())
@@ -155,18 +193,11 @@ def review_files(work, tag, digest, spec, notices):
     if count != 2:
         raise ValueError("Review smoke instructions before changing the image pin")
     (review / "docs/chain.md").write_text(chain, encoding="utf-8", newline="\n")
-    log = (ROOT / "Changelog.md").read_text(encoding="utf-8")
-    heading = f"## [Image {tag}]"
-    if heading not in log:
-        marker = "## [Unreleased]"
-        if log.count(marker) != 1:
-            raise ValueError("Expected one Unreleased section")
-        note = (f"{heading}\n\n### Changed\n\n"
-                f"- Server {server} with admin panel {admin}. Updated Compose, OpenAPI and third-party notices.\n"
-                f"- Сервер {server} с панелью {admin}. Обновлены Compose, OpenAPI и лицензии зависимостей.\n"
-                f"- `linux/amd64` + `linux/arm64`: `{digest}`")
-        log = log.replace(marker, marker + "\n\n" + note)
-    (review / "Changelog.md").write_text(log, encoding="utf-8", newline="\n")
+    logs = {name: (ROOT / name).read_text(encoding="utf-8") for name in ("Changelog.md", "Changelog.ru.md")}
+    logs, notes = release_notes(logs, tag, digest, published)
+    for name, text in logs.items():
+        (review / name).write_text(text, encoding="utf-8", newline="\n")
+    (work / "github-release.md").write_text(notes, encoding="utf-8", newline="\n")
     return review
 
 
@@ -231,8 +262,9 @@ def main():
     notices = work / "amd64.licenses"
     if not notices.stat().st_size or sha(notices) != sha(work / "arm64.licenses"):
         raise ValueError("Missing or differing third-party notices")
-    review = review_files(work, tag, digest, spec, notices)
+    review = review_files(work, tag, digest, spec, notices, date.today() if args.publish else None)
     print("Review files:", review)
+    print("GitHub Release draft:", work / "github-release.md")
     if args.prepare_only:
         print("Offline checks only. No image scan or smoke.")
         return

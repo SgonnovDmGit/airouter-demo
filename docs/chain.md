@@ -32,16 +32,35 @@ docker compose -p airouter-chain -f docker-compose.yml -f docker-compose.chain.y
 
 ## Smoke without provider charges
 
-Use a **new** Compose project and create a fresh
-`.env` from `.env.example`. For this fixture only, set `ADMIN_API_KEY` to a
-random test value, and export the same value for `scripts/smoke.py`. Do
-not use a real provider key. Sign in to GHCR first if the image is private.
+You need Docker with Compose 2.24.4+, Python 3, Git, Bash and OpenSSL.
+Compose pulls the public image from Docker Hub without a registry account.
+The test uses a local provider simulator, not a paid provider key.
+Keep ports 8080–8082 free.
+
+Use a **fresh clone**, separate from any running installation. Run the
+following in the same shell as the test. The generated values are for
+this fixture only. Never replace an existing installation's `.env`.
+
+```bash
+git clone https://github.com/SgonnovDmGit/airouter-demo.git airouter-smoke
+cd airouter-smoke
+umask 077
+export DB_USER=airouter DB_NAME=airouter
+DB_PASSWORD=$(openssl rand -hex 32)
+MASTER_KEY=$(openssl rand -base64 32)
+ADMIN_API_KEY=$(openssl rand -hex 32)
+export DB_PASSWORD MASTER_KEY ADMIN_API_KEY
+```
+
+Choose one scenario. Compose reads these settings directly from the
+environment, so no `.env` file is needed. Use `python3` if your Python 3
+executable is not named `python`.
 
 To test failover on a **single AIRouter**, leave out the chain file:
 
 ```sh
 docker compose -p airouter-smoke-single -f docker-compose.yml -f docker-compose.smoke.yml up -d --wait
-python scripts/smoke.py --version 2.28.2 --single
+python scripts/smoke.py --version 2.30.0 --single
 docker compose -p airouter-smoke-single -f docker-compose.yml -f docker-compose.smoke.yml down
 ```
 
@@ -50,7 +69,7 @@ For the **two-instance** scenario, include the chain file:
 ```sh
 docker compose -p airouter-smoke -f docker-compose.yml -f docker-compose.chain.yml \
   -f docker-compose.smoke.yml up -d --wait
-python scripts/smoke.py --version 2.28.2
+python scripts/smoke.py --version 2.30.0
 docker compose -p airouter-smoke -f docker-compose.yml -f docker-compose.chain.yml \
   -f docker-compose.smoke.yml down
 ```
