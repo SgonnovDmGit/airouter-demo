@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "AIRouter Demo",
-    "version": "2.30.0",
+    "version": "2.31.2",
     "description": "Routes and JSON fields for the pinned demo image. Consumer calls use a bearer key; admin calls use X-Admin-Key. Provider-specific options and conditional validation depend on the selected model. Full-only routes are excluded."
   },
   "servers": [
@@ -2680,6 +2680,75 @@
             }
           }
         }
+      }
+    },
+    "/admin/consumer-model-sell/long-prompt-multiplier": {
+      "delete": {
+        "summary": "DELETE /admin/consumer-model-sell/long-prompt-multiplier",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "consumer_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "model_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "400": {
+            "description": "INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_ADMIN_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reset only the long-prompt multiplier. Automatic prices use the vendor multiplier; manual input/output prices use 1. Rates and the vendor threshold stay unchanged."
       }
     },
     "/admin/consumer-model-sell/lyrics-alignment-rate": {
@@ -20570,6 +20639,9 @@
           "sell_input_per_1m_rub": {
             "type": "integer"
           },
+          "sell_long_prompt": {
+            "$ref": "#/components/schemas/ModelSellLongPrompt"
+          },
           "sell_lyrics_alignment": {
             "type": "integer"
           },
@@ -21197,6 +21269,9 @@
           "deferred_tools": {
             "type": "string"
           },
+          "long_prompt_multiplier": {
+            "type": "number"
+          },
           "pricing_currency": {
             "type": "string"
           },
@@ -21431,6 +21506,20 @@
           }
         }
       },
+      "ConsumerModelSellResetLongPrompt": {
+        "type": "object",
+        "properties": {
+          "min_tokens": {
+            "type": "integer"
+          },
+          "was": {
+            "type": "number"
+          },
+          "will_be": {
+            "type": "number"
+          }
+        }
+      },
       "ConsumerModelSellResetPair": {
         "type": "object",
         "properties": {
@@ -21446,11 +21535,17 @@
           "consumer_id": {
             "type": "string"
           },
+          "long_prompt": {
+            "$ref": "#/components/schemas/ConsumerModelSellResetLongPrompt"
+          },
           "model_id": {
             "type": "string"
           },
           "video": {
             "$ref": "#/components/schemas/ConsumerModelSellResetVideo"
+          },
+          "video_anchor": {
+            "$ref": "#/components/schemas/ConsumerModelSellResetVideoAnchor"
           }
         }
       },
@@ -21508,6 +21603,17 @@
           }
         }
       },
+      "ConsumerModelSellResetVideoAnchor": {
+        "type": "object",
+        "properties": {
+          "was": {
+            "type": "string"
+          },
+          "will_be": {
+            "type": "string"
+          }
+        }
+      },
       "ConsumerModelSellResponse": {
         "type": "object",
         "properties": {
@@ -21540,6 +21646,18 @@
           },
           "is_manual": {
             "type": "boolean"
+          },
+          "long_prompt_min_tokens": {
+            "type": "integer"
+          },
+          "long_prompt_multiplier": {
+            "type": "number"
+          },
+          "long_prompt_multiplier_source": {
+            "type": "string"
+          },
+          "long_prompt_vendor_multiplier": {
+            "type": "number"
           },
           "lyrics_alignment_source": {
             "type": "string"
@@ -21660,6 +21778,12 @@
           },
           "sell_tts_unit": {
             "type": "string"
+          },
+          "sell_video_anchor": {
+            "type": "string"
+          },
+          "sell_video_anchor_partial": {
+            "type": "boolean"
           },
           "sell_video_card_rub": {
             "$ref": "#/components/schemas/VideoRateCardWire"
@@ -21843,6 +21967,12 @@
           },
           "sell_seed": {
             "type": "boolean"
+          },
+          "sell_seed_cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoGroupKeyWire"
+            }
           },
           "subpath": {
             "type": "string"
@@ -23408,6 +23538,9 @@
           "sell_per_image_estimate_rub": {
             "type": "integer"
           },
+          "series": {
+            "$ref": "#/components/schemas/ImageSeriesInfo"
+          },
           "size_rules": {
             "$ref": "#/components/schemas/ImageSizeRules"
           },
@@ -23552,6 +23685,9 @@
           "seed": {
             "$ref": "#/components/schemas/IgnoredImageInt"
           },
+          "series": {
+            "$ref": "#/components/schemas/IgnoredImageBool"
+          },
           "stylize": {
             "$ref": "#/components/schemas/IgnoredImageInt"
           },
@@ -23566,6 +23702,18 @@
       "ImagePriceBySizeResponse": {
         "type": "object",
         "properties": {
+          "by_quality": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ImageSizeTierResponse"
+              }
+            }
+          },
+          "default_quality": {
+            "type": "string"
+          },
           "tiers": {
             "type": "array",
             "items": {
@@ -23716,6 +23864,17 @@
           }
         }
       },
+      "ImageSeriesInfo": {
+        "type": "object",
+        "properties": {
+          "max_images": {
+            "type": "integer"
+          },
+          "min_images": {
+            "type": "integer"
+          }
+        }
+      },
       "ImageSheetInfo": {
         "type": "object",
         "properties": {
@@ -23828,6 +23987,12 @@
       "ImageTokensBySizeEntry": {
         "type": "object",
         "properties": {
+          "by_quality": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
           "default": {
             "type": "boolean"
           },
@@ -23957,6 +24122,9 @@
           },
           "seed": {
             "type": "integer"
+          },
+          "series": {
+            "type": "boolean"
           },
           "size": {
             "type": "string"
@@ -24536,6 +24704,9 @@
           "sell_input_per_1m_rub": {
             "type": "integer"
           },
+          "sell_long_prompt": {
+            "$ref": "#/components/schemas/ModelSellLongPrompt"
+          },
           "sell_lyrics_alignment": {
             "type": "integer"
           },
@@ -24714,6 +24885,17 @@
           },
           "pair_index": {
             "type": "integer"
+          }
+        }
+      },
+      "ModelSellLongPrompt": {
+        "type": "object",
+        "properties": {
+          "min_prompt_tokens": {
+            "type": "integer"
+          },
+          "multiplier": {
+            "type": "number"
           }
         }
       },
@@ -26904,6 +27086,9 @@
           "latency_ms": {
             "type": "integer"
           },
+          "long_prompt_multiplier_bps": {
+            "type": "integer"
+          },
           "lost_cost_basis_rub_micro": {
             "type": "integer"
           },
@@ -28017,6 +28202,12 @@
       "UpsertConsumerModelSellRequest": {
         "type": "object",
         "properties": {
+          "long_prompt_multiplier": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
           "sell_audio_input_base_micro": {
             "type": "integer"
           },
@@ -28070,6 +28261,13 @@
           },
           "sell_tts_unit": {
             "type": "string"
+          },
+          "sell_video_anchor": {
+            "type": "string",
+            "enum": [
+              "first",
+              "max"
+            ]
           },
           "sell_voice_creation_base_micro": {
             "type": "integer"

@@ -1,10 +1,10 @@
 # AIRouter Demo
 
-[English](README.md) · **[Документация API (Swagger UI)](https://sgonnovdmgit.github.io/airouter-demo/)** · [Исходная спецификация OpenAPI](https://raw.githubusercontent.com/SgonnovDmGit/airouter-demo/main/docs/openapi.yaml)
+[English](README.md) · **[Документация API (Swagger UI)](https://docs.lensacode.ai/airouter/)** · [Скачать OpenAPI](https://docs.lensacode.ai/airouter/openapi.yaml)
 
 **Одна интеграция для разных AI API. Шлюз — в вашем контуре.**
 
-[**Сервер `2.30.0` · Панель `1.30.0`**](docker-compose.yml) · [Что нового](Changelog.ru.md) · Go · Flutter Web · PostgreSQL
+[**Сервер `2.31.2` · Панель `1.31.0`**](docker-compose.yml) · [Что нового](Changelog.ru.md) · Go · Flutter Web · PostgreSQL
 
 Подключите приложение к AIRouter, а не к каждому провайдеру по отдельности. Чат, видео, речь, изображения и эмбеддинги для поиска работают через один шлюз: у каждой задачи свой контракт, а различия между API поставщиков обрабатывает AIRouter. Добавляйте модели и поставщиков, не переписывая интеграцию в каждом приложении.
 
@@ -151,7 +151,7 @@ curl -fsS http://localhost:8080/v1/chat/completions \
 
 ## API и примеры
 
-В [Swagger UI](https://sgonnovdmgit.github.io/airouter-demo/) можно изучить Public, Consumer и Admin API без установки Docker и входа в систему. Передайте [контракт OpenAPI](docs/openapi.yaml) своему ИИ-агенту, чтобы он помог подготовить интеграцию.
+В [Swagger UI](https://docs.lensacode.ai/airouter/) можно изучить Public, Consumer и Admin API без установки Docker и входа в систему. Передайте [контракт OpenAPI](docs/openapi.yaml) своему ИИ-агенту, чтобы он помог подготовить интеграцию.
 
 [Примеры на Python и Go](examples/README.md) показывают каталог, цены и чат. Запустите их с [локальным тестом](docs/chain.md), чтобы проверить резервный маршрут или запрос через второй AIRouter. В Python-примере чата OpenAI SDK получает адрес AIRouter в `base_url`, а запрос явно передаёт `vendor`.
 

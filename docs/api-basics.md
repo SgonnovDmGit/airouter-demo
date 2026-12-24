@@ -1,6 +1,6 @@
 # AIRouter Demo API
 
-Browse [Swagger UI](https://sgonnovdmgit.github.io/airouter-demo/) or give [the OpenAPI file](openapi.yaml) to your AI agent
+Browse [Swagger UI](https://docs.lensacode.ai/airouter/) or give [the OpenAPI file](openapi.yaml) to your AI agent
 to help build an integration. The default API base URL is
 `http://localhost:8080`; use the deployed HTTPS address for a remote instance.
 

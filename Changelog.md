@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+## [Image 2.31.2-admin.1.31.0] — 2026-12-25
+
+### Added
+
+- Set a separate price multiplier for long chat requests in the admin panel. See which multiplier applied to a request and reset it to automatic pricing without changing your other rates.
+- Explore 233 API operations. The new `DELETE /admin/consumer-model-sell/long-prompt-multiplier` resets just that multiplier. The image and video schemas also cover related frames and media references. Availability depends on the provider and edition.
+
+### Changed
+
+- The [API reference](https://docs.lensacode.ai/airouter/) has moved. Update your bookmarks and use the new [OpenAPI download link](https://docs.lensacode.ai/airouter/openapi.yaml).
+- **Upgrading from 2.30.0?** Back up PostgreSQL first. On startup AIRouter upgrades the schema from 249 to 250. [Update instructions](docs/updating.md).
+
+### Security
+
+- Updated the WebP decoder to fix excessive memory use when reading a crafted image (CVE-2026-46603). Updated the HTTP router to chi 5.5.0.
+
 ## [Image 2.30.0-admin.1.30.0] — 2026-12-22
 
 ### Added

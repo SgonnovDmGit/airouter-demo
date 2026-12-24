@@ -19,7 +19,10 @@ by itself changes neither a running installation nor the public demo.
    fields, authentication and error status changes also need human review.
 3. [The Linux worker](../../scripts/release-worker.sh) builds one OCI archive
    for Linux amd64 and arm64. With `--archive`, the given archive replaces the
-   build. The coordinator verifies the index, manifests, configs, labels,
+   build. An import may retain both `candidate` and the release tag. The
+   [registry checks](../../scripts/registry.py) require all references to
+   agree on index digest, size and media type before verifying the blobs.
+   The coordinator verifies the index, manifests, configs, labels,
    layers and matching license notices. `--prepare-only` stops before
    building or exercising the image; this is not acceptance. Once an archive
    is available, preparation checks that both histories have matching tags

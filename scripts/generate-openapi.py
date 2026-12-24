@@ -223,6 +223,15 @@ def enrich(paths, version):
         "schema": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$"},
     }]
     paths["/admin/consumer-access"]["put"]["required_fields"] = ["model_ids"]
+    multiplier = paths.get("/admin/consumer-model-sell/long-prompt-multiplier")
+    if multiplier:
+        reset = multiplier["delete"]
+        reset["description"] = (
+            "Reset only the long-prompt multiplier. Automatic prices use the vendor multiplier; "
+            "manual input/output prices use 1. Rates and the vendor threshold stay unchanged."
+        )
+        reset["responses"]["401"] = {"description": "INVALID_ADMIN_KEY"}
+        reset["responses"]["500"] = {"description": "INTERNAL"}
     paths["/v1/refs/{token}"]["head"]["responses"]["200"] = {"description": "File headers"}
     for path, media in {
         "/v1/chat/completions/stream": "text/event-stream",

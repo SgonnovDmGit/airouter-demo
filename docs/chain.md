@@ -60,7 +60,7 @@ To test failover on a **single AIRouter**, leave out the chain file:
 
 ```sh
 docker compose -p airouter-smoke-single -f docker-compose.yml -f docker-compose.smoke.yml up -d --wait
-python scripts/smoke.py --version 2.30.0 --single
+python scripts/smoke.py --version 2.31.2 --single
 docker compose -p airouter-smoke-single -f docker-compose.yml -f docker-compose.smoke.yml down
 ```
 
@@ -69,7 +69,7 @@ For the **two-instance** scenario, include the chain file:
 ```sh
 docker compose -p airouter-smoke -f docker-compose.yml -f docker-compose.chain.yml \
   -f docker-compose.smoke.yml up -d --wait
-python scripts/smoke.py --version 2.30.0
+python scripts/smoke.py --version 2.31.2
 docker compose -p airouter-smoke -f docker-compose.yml -f docker-compose.chain.yml \
   -f docker-compose.smoke.yml down
 ```

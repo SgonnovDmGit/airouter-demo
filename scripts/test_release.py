@@ -1,4 +1,5 @@
 from datetime import date
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from openapi_wire import attach
-from registry import DOCKER_HUB, GHCR, publish
+from registry import DOCKER_HUB, GHCR, inspect_layout, publish
 from release import ROOT, main, release_notes, update_versions
 from smoke import contract_checker
 
@@ -36,6 +37,34 @@ class RegistryStub:
 
 
 class Publication(unittest.TestCase):
+    def test_imported_tags_must_reference_one_verified_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Path(tmp)
+            blobs = layout / "blobs" / "sha256"
+            blobs.mkdir(parents=True)
+
+            def store(value):
+                data = json.dumps(value).encode()
+                digest = hashlib.sha256(data).hexdigest()
+                (blobs / digest).write_bytes(data)
+                return {"digest": "sha256:" + digest, "size": len(data)}
+
+            manifests = []
+            for arch in ("amd64", "arm64"):
+                platform = {"architecture": arch, "os": "linux"}
+                image = store({"config": store(platform), "layers": []})
+                manifests.append({**image, "platform": platform})
+            index = store({"manifests": manifests})
+            refs = [{**index, "annotations": {"org.opencontainers.image.ref.name": name}}
+                    for name in ("candidate", TAG)]
+            path = layout / "index.json"
+            path.write_text(json.dumps({"manifests": refs}))
+            self.assertEqual(inspect_layout(layout)[0], index["digest"])
+            for change in ({"digest": ACCEPTED}, {"size": 1}):
+                path.write_text(json.dumps({"manifests": [refs[0], {**refs[1], **change}]}))
+                with self.assertRaisesRegex(ValueError, "one distinct OCI index"):
+                    inspect_layout(layout)
+
     def test_bilingual_notes_select_one_tag_and_keep_the_publication_date(self):
         def entry(text):
             return (f"## [Unreleased]\n\nFuture\n\n## [Image {TAG}]\n\n{text}\n\n"
@@ -111,6 +140,34 @@ class Publication(unittest.TestCase):
 
 
 class Snapshot(unittest.TestCase):
+    def test_long_prompt_pricing_and_reset(self):
+        path = ROOT / "docs/openapi.yaml"
+        spec = json.loads(path.read_bytes())
+        version = spec["info"]["version"]
+        if tuple(map(int, version.split("."))) < (2, 31, 0):
+            self.skipTest("The pinned server predates long-prompt pricing")
+        base = "/admin/consumer-model-sell"
+        reset = spec["paths"][base + "/long-prompt-multiplier"]["delete"]
+        self.assertEqual(reset["security"], [{"AdminKey": []}])
+        self.assertEqual({p["name"] for p in reset["parameters"]}, {"consumer_id", "model_id"})
+        for param in reset["parameters"]:
+            self.assertEqual(param["in"], "query")
+            self.assertTrue(param["required"])
+            self.assertEqual(param["schema"]["format"], "uuid")
+        self.assertNotIn("requestBody", reset)
+        self.assertNotIn("content", reset["responses"]["204"])
+        self.assertTrue({"400", "401", "500"} <= reset["responses"].keys())
+        check = contract_checker(path, version)
+        for field, valid, invalid in (
+            ("long_prompt_multiplier", [1, 1.15, 100], [None, "1.15", 0.99, 1.001, 100.01]),
+            ("sell_video_anchor", ["first", "max"], ["min", None]),
+        ):
+            for value in valid:
+                check("PATCH", base, {field: value}, "request")
+            for value in invalid:
+                with self.subTest(field=field, value=value), self.assertRaisesRegex(RuntimeError, field):
+                    check("PATCH", base, {field: value}, "request")
+
     def test_music_operations_and_async_results(self):
         path = ROOT / "docs/openapi.yaml"
         spec = json.loads(path.read_bytes())

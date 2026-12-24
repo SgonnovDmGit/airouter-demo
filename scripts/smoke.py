@@ -1,6 +1,7 @@
 """Exercise a fresh demo Compose project without making paid provider calls."""
 
 import argparse
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
@@ -108,7 +109,7 @@ def chat(base, key, vendor, contract=None):
 def contract_checker(path, version):
     from openapi_schema_validator import OAS30Validator
 
-    spec = json.loads(path.read_bytes())
+    spec = json.loads(path.read_bytes(), parse_float=Decimal)
     if spec["info"]["version"] != version:
         raise ValueError("The candidate and the OpenAPI version differ")
 
@@ -117,7 +118,9 @@ def contract_checker(path, version):
         part = op["requestBody"] if status == "request" else op["responses"][str(status)]
         schema = part["content"]["application/json"]["schema"]
         validator = OAS30Validator({**schema, "components": spec["components"]})
-        error = next(validator.iter_errors(value), None)
+        # Validate decimal steps on the wire: binary 1.15 / 0.01 is not exactly 115.
+        wire_value = json.loads(json.dumps(value), parse_float=Decimal)
+        error = next(validator.iter_errors(wire_value), None)
         if error:
             # A validation exception may contain a whole response including keys.
             raise RuntimeError(f"{method} {route} {status}: {error.validator} mismatch at {error.json_path}")

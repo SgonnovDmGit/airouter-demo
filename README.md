@@ -1,10 +1,10 @@
 # AIRouter Demo
 
-[Русский](README.ru.md) · **[API documentation (Swagger UI)](https://sgonnovdmgit.github.io/airouter-demo/)** · [OpenAPI source](https://raw.githubusercontent.com/SgonnovDmGit/airouter-demo/main/docs/openapi.yaml)
+[Русский](README.ru.md) · **[API documentation (Swagger UI)](https://docs.lensacode.ai/airouter/)** · [Download OpenAPI](https://docs.lensacode.ai/airouter/openapi.yaml)
 
 **One integration for different AI APIs, on infrastructure you control.**
 
-[**Server `2.30.0` · Admin `1.30.0`**](docker-compose.yml) · [What's new](Changelog.md) · Go · Flutter Web · PostgreSQL
+[**Server `2.31.2` · Admin `1.31.0`**](docker-compose.yml) · [What's new](Changelog.md) · Go · Flutter Web · PostgreSQL
 
 Connect your app to AIRouter instead of integrating each provider separately. Chat, video, speech, images, and embeddings for search all go through the same gateway. Each task has a consistent contract, and AIRouter handles the differences between provider APIs. Add models and providers without rewriting the integration in each app.
 
@@ -151,7 +151,7 @@ Look for the reply in `choices[0].message.content`. Check the request and its re
 
 ## API and Examples
 
-Explore the Public, Consumer and Admin APIs in [Swagger UI](https://sgonnovdmgit.github.io/airouter-demo/) without installing Docker or signing in. Give the [OpenAPI contract](docs/openapi.yaml) to your AI agent to help build the integration.
+Explore the Public, Consumer and Admin APIs in [Swagger UI](https://docs.lensacode.ai/airouter/) without installing Docker or signing in. Give the [OpenAPI contract](docs/openapi.yaml) to your AI agent to help build the integration.
 
 The [Python and Go examples](examples/README.md) cover the model catalog, prices, and chat. Use them with the [smoke test](docs/chain.md) to try failover or routing through a second AIRouter instance. The Python chat example uses the OpenAI SDK with the AIRouter address as its `base_url` and passes `vendor` explicitly.
 

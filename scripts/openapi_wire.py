@@ -203,7 +203,7 @@ def bindings():
     rates = ("audio-input audio-output cache-read cache-write-long cache-write image-input-per-image "
              "image-input image lyrics-alignment lyrics-blend lyrics-generation per-call stt "
              "style-expansion tts voice-creation").split()
-    for field in [f"{rate}-rate" for rate in rates] + ["video-card", "input-output-rate"]:
+    for field in [f"{rate}-rate" for rate in rates] + ["video-card", "input-output-rate", "long-prompt-multiplier"]:
         rows["DELETE", "/admin/consumer-model-sell/" + field] = ["-", "204"]
     fields = ("allowed-quantizations carries-documents carries-images carries-tools "
               "carries-image-output video-rate-card input-rate output-rate").split()
@@ -313,6 +313,11 @@ def raw_field(owner, key):
         return {"oneOf": [{"type": "string"}, array({"type": "string"})]}
     if key == "video_card":
         return ref("VideoRateCardWire")
+    if owner == "UpsertConsumerModelSellRequest":
+        if key == "long_prompt_multiplier":
+            return {"type": "number", "minimum": 1, "maximum": 100, "multipleOf": 0.01}
+        if key == "sell_video_anchor":
+            return {"type": "string", "enum": ["first", "max"]}
     if key == "error" and owner == "PendingStatusResponse":
         return ref("AsyncError")
     if key in ("cache_diagnostics", "input_schema", "parameters", "response_format", "cache_control"):

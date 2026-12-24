@@ -75,7 +75,11 @@ def inspect_layout(layout, labels=None):
         if not layer:
             return json.loads(path.read_bytes())
 
-    index, = json.loads((layout / "index.json").read_bytes())["manifests"]
+    # regctl can keep the archive's "candidate" tag alongside the release tag.
+    refs = json.loads((layout / "index.json").read_bytes())["manifests"]
+    if len({(ref["digest"], ref["size"], ref.get("mediaType")) for ref in refs}) != 1:
+        raise ValueError("Expected one distinct OCI index")
+    index = refs[0]
     configs = {}
     for entry in blob(index)["manifests"]:
         image = blob(entry)
